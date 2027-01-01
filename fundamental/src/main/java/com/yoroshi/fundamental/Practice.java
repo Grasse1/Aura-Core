@@ -19,7 +19,8 @@ import static com.yoroshi.fundamental.Mastery.*;
 
 @Mod.EventBusSubscriber(modid=ID)
 public final class Practice {
-    static final int FLOW=1, SENSE=2, VEIL=4, REST=8;
+    static final int FLOW=1, SENSE=2, VEIL=4, REST=8, AIR=16;
+    private int wingTicks, stepCooldown;
     private static final Map<Player,Practice> sessions = new WeakHashMap<>();
     private int flags, burstTicks;
     private final int[] debounce=new int[Action.values().length];
@@ -167,10 +168,31 @@ public final class Practice {
             say(p,"Train Aura Mastery to level 10 first");
             return;
         }
-        int technique=switch(action) { case FLOW->0; case REST->1; case SENSE->2; case VEIL->3; case BURST->4; case GIVE->5; };
+        int technique=switch(action) { case FLOW->0; case REST->1; case SENSE->2; case VEIL->3; case BURST->4; case GIVE->5; case FLIGHT->6; case STEP->7; };
         if(stage(tag,technique)==0) { say(p,"Unlock "+TECH[technique]+" I in Technique Paths"); return; }
         if (action!=Action.REST && e.getEnergy()==0) { say(p,"Meditate to restore aura"); return; }
         switch(action) {
+            case FLIGHT -> {
+                if((flags&AIR)!=0) { flags&=~AIR; say(p,"Flight released"); return; }
+                int cost=has(tag,6,5)?1:3;
+                if(!Aerial.allowed(p) || e.getEnergy()<=cost) { say(p,"Flight unavailable"); return; }
+                e.extract(cost,false);
+                flags=(flags&~REST)|AIR;
+                wingTicks=0;
+                say(p,"Flight active");
+            }
+            case STEP -> {
+                int cost=Aerial.stepCost(tag,p.getHealth()<p.getMaxHealth()/2);
+                if(!Aerial.allowed(p) || stepCooldown>0 || e.getEnergy()<cost) {
+                    say(p,stepCooldown>0?"Air Step recovering":"Air Step needs clear movement and "+cost+" aura");
+                    return;
+                }
+                e.extract(cost,false);
+                flags&=~REST;
+                stepCooldown=Aerial.cooldown(tag,flags);
+                Aerial.move(p,Aerial.step(tag,flags,p.getLookAngle()),has(tag,7,5));
+                practice(p,tag,7,habit(p,e));
+            }
             case FLOW -> {
                 flags=toggleFlow(flags,has(tag,3,8));
                 say(p,(flags&FLOW)!=0?"Aura Flow active":"Aura Flow released");
@@ -289,6 +311,17 @@ public final class Practice {
         var energy=d.getEnergyStorage();
         for(int i=0;i<debounce.length;i++) if(debounce[i]>0) debounce[i]--;
         if (burstTicks>0) burstTicks--;
+        if(stepCooldown>0) stepCooldown--;
+        if((flags&AIR)!=0) {
+            if(!Aerial.allowed(p) || energy.getEnergy()==0) flags&=~AIR;
+            else {
+                p.fallDistance=0;
+                if(wingTicks--<=0) {
+                    Aerial.move(p,Aerial.flight(tag,flags,p.getLookAngle(),p.isShiftKeyDown()),true);
+                    wingTicks=9;
+                }
+            }
+        }
         Concealment.tick(saved);
         if (saved.getInt("Recovery")>0) saved.putInt("Recovery",saved.getInt("Recovery")-1);
         if(flags==REST) {
@@ -328,6 +361,13 @@ public final class Practice {
             last=p.position();
             int cost=Integer.bitCount(flags & (FLOW|SENSE|VEIL));
             if ((flags&VEIL)!=0 && p.isSprinting()) cost++;
+            if((flags&AIR)!=0) {
+                cost+=3;
+                double base=.70*Math.tanh(.025*Math.max(0,tag.getInt("Control")))
+                    +AuraProfile.scan(d).map(AuraProfile::efficiency).orElse(0.0);
+                savings+=3*Math.min(.85,base+(has(tag,6,3)?.18:0)
+                    +(has(tag,6,8)&&energy.getEnergy()<energy.getCapacity()/2?.15:0));
+            }
             if (cost>0) {
                 savings+=savingsFor(tag,flags,p.isSprinting(),
                     AuraProfile.scan(d).map(AuraProfile::efficiency).orElse(0.0));
@@ -354,6 +394,7 @@ public final class Practice {
                 practice(p,tag,3,8);
             if (moving && flags!=0 && flags!=REST) {
                 int habit=habit(p,energy);
+                if((flags&AIR)!=0) practice(p,tag,6,habit);
                 if((flags&FLOW)!=0) practice(p,tag,0,habit);
                 if((flags&SENSE)!=0) practice(p,tag,2,habit);
                 if((flags&VEIL)!=0 && saved.getInt("Exposure")==0) practice(p,tag,3,habit);
@@ -367,7 +408,7 @@ public final class Practice {
             }
         }
         // Reapply on every transition, including exhaustion on this tick.
-        if(energy.getEnergy()==0) flags &= ~(FLOW|SENSE|VEIL);
+        if(energy.getEnergy()==0) flags &= ~(FLOW|SENSE|VEIL|AIR);
         boolean active=(flags&FLOW)!=0;
         if(p.tickCount%5==0 || active!=appliedFlow) {
             apply(p,tag,active,energy.getEnergy()>=energy.getCapacity()*.75);

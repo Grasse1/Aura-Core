@@ -65,8 +65,8 @@ public final class Display {
     public static class Bindings {
         @SubscribeEvent
         public static void register(RegisterKeyMappingsEvent e) {
-            String[] names={"Aura flow","Sensing","Concealment","Meditation","Burst","Transfer","Aura Mastery","Technique Paths"};
-            String defaults="GHJMBVKN";
+            String[] names={"Aura flow","Sensing","Concealment","Meditation","Burst","Transfer","Flight","Air Step","Aura Mastery","Technique Paths"};
+            String defaults="GHJMBVUIKN";
             for(int i=0;i<names.length;i++) {
                 var key=new KeyMapping(names[i],InputConstants.Type.KEYSYM,defaults.charAt(i),"Aura Fundamental");
                 keys.add(key);
@@ -104,7 +104,7 @@ public final class Display {
         waves.values().removeIf(start -> clock-start>17);
         for(int i=0;i<keys.size();i++) while(keys.get(i).consumeClick()) {
             if(MC.screen!=null) continue;
-            if(i>=6) { if(view!=null) MC.setScreen(new MasteryScreen(i==7)); }
+            if(i>=Action.values().length) { if(view!=null) MC.setScreen(new MasteryScreen(i==9)); }
             else NET.sendToServer(Action.values()[i]);
         }
     }
@@ -134,8 +134,9 @@ public final class Display {
             var active=new ArrayList<String>();
             if((flags&1)!=0) active.add("Flow");
             if((flags&2)!=0) active.add("Sense "+"I".repeat(view.senseRank()));
-            if((flags&4)!=0) active.add("Concealment");
-            mode=String.join(" + ",active);
+            if((flags&4)!=0) active.add((flags&16)!=0?"Veil":"Concealment");
+            if((flags&16)!=0) active.add("Flight");
+            mode=String.join((flags&16)!=0?"  ":" + ",active);
         }
         g.drawString(MC.font,mode,15,27,0xDBECFF);
         if((flags&4)!=0) {

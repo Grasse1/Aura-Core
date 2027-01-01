@@ -12,7 +12,7 @@ public class SynergyCheck {
         var state=new Practice();
         state.testAll(true);
         var preview=state.techniques(normal);
-        for(int t=0;t<6;t++) {
+        for(int t=0;t<8;t++) {
             assert Mastery.stage(preview,t)==3;
             assert preview.getIntArray("Tree"+t).length==8;
             assert preview.getInt("Seen"+t)==255;

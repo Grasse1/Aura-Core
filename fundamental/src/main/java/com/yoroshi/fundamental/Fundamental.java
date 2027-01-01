@@ -13,9 +13,9 @@ import net.minecraftforge.network.simple.SimpleChannel;
 public final class Fundamental {
     static final String ID = "aurafundamental";
     static final SimpleChannel NET = NetworkRegistry.newSimpleChannel(
-        new ResourceLocation(ID,"practice"), () -> "10", "10"::equals, "10"::equals);
+        new ResourceLocation(ID,"practice"), () -> "11", "11"::equals, "11"::equals);
 
-    enum Action { FLOW, SENSE, VEIL, REST, BURST, GIVE }
+    enum Action { FLOW, SENSE, VEIL, REST, BURST, GIVE, FLIGHT, STEP }
     record Trace(int id, int pressure, boolean burst, int rgb, int light, boolean familiar, boolean faint) {
         Trace(int id,int pressure,boolean burst,int rgb,int light,boolean familiar) {
             this(id,pressure,burst,rgb,light,familiar,false);

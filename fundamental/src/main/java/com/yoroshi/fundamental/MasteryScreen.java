@@ -80,7 +80,7 @@ final class MasteryScreen extends Screen {
             return;
         }
         int start=tab==1?0:4;
-        for(int i=start;i<(tab==1?4:6);i++) {
+        for(int i=start;i<(tab==1?4:TECH.length);i++) {
             int k=i;
             button(8,71+(i-start)*25,83,(tech==i?"§b":"")+TECH[i],true,()->{tech=k;init();});
         }
@@ -99,6 +99,8 @@ final class MasteryScreen extends Screen {
                     case 2 -> "Sense within "+Practice.range(step)+" blocks";
                     case 3 -> "Base veil strength "+step+" / 5";
                     case 4 -> step==1?"Release a shockwave":"Increase knockback";
+                    case 6 -> "Flight speed rank "+step;
+                    case 7 -> "Dash distance rank "+step;
                     default -> "Share up to "+(15+2*(step-1))+" aura";
                 }));
         }
