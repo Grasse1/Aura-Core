@@ -64,8 +64,8 @@ public final class Display {
     public static class Bindings {
         @SubscribeEvent
         public static void register(RegisterKeyMappingsEvent e) {
-            String[] names={"Aura flow","Sensing","Concealment","Meditation","Burst","Transfer","Aura Mastery"};
-            String defaults="GHJMBVK";
+            String[] names={"Aura flow","Sensing","Concealment","Meditation","Burst","Transfer","Aura Mastery","Technique Paths"};
+            String defaults="GHJMBVKN";
             for(int i=0;i<names.length;i++) {
                 var key=new KeyMapping(names[i],InputConstants.Type.KEYSYM,defaults.charAt(i),"Aura Fundamental");
                 keys.add(key);
@@ -103,7 +103,7 @@ public final class Display {
         waves.values().removeIf(start -> clock-start>17);
         for(int i=0;i<keys.size();i++) while(keys.get(i).consumeClick()) {
             if(MC.screen!=null) continue;
-            if(i==6) { if(view!=null) MC.setScreen(new MasteryScreen()); }
+            if(i>=6) { if(view!=null) MC.setScreen(new MasteryScreen(i==7)); }
             else NET.sendToServer(Action.values()[i]);
         }
     }
@@ -127,7 +127,7 @@ public final class Display {
         g.fill(15,23,180,25,0xFF234253);
         g.fill(15,23,15+(int)(165L*energy.getEnergy()/Math.max(1,energy.getCapacity())),25,0xFF65EADA);
         String mode=flags==8 ? "Meditating" : (flags&4)!=0 ? "Concealed" : (flags&1)!=0 ? "Flow" : "Resting";
-        g.drawString(MC.font,mode+((flags&2)!=0 ? "   /   Sensing" : ""),15,27,0xDBECFF);
+        g.drawString(MC.font,mode+((flags&2)!=0 ? "   /   Sense "+"I".repeat(view.senseRank()) : ""),15,27,0xDBECFF);
         if(flags==8) {
             int span=8+Math.round(5*Meditation.breath(clock));
             g.fill(160-span,31,161+span,33,0xFF89F6DC);
@@ -140,7 +140,7 @@ public final class Display {
             if(entity==null || t.pressure()<=highest) continue;
             highest=t.pressure();
             String side=bearing(entity.position());
-            alert=(highest==2?"Overwhelming":"Stronger")+"  /  "+side+"  /  "+Math.round(entity.distanceTo(MC.player))+" m";
+            alert=(t.familiar()?entity.getName().getString()+"  /  ":"")+(highest==2?"Overwhelming":"Stronger")+"  /  "+side+"  /  "+Math.round(entity.distanceTo(MC.player))+" m";
         }
         if(threat!=null && clock<warningUntil) {
             String label=view.senseRank()==1?"Danger":"Incoming projectile";
@@ -168,10 +168,10 @@ public final class Display {
             int color=powerful?0xE457FF:t.pressure()<0?0x66A4E8:0xBDFF49;
             star(g,x,y,Math.max(2,size),AuraSignal.brighten(color,t.light()),t.light()>=80);
             int specialty=view.mastery().getInt("Path2");
-            if(specialty==1 && entity instanceof net.minecraft.world.entity.player.Player && d.length()<20)
-                g.drawCenteredString(MC.font,entity.getName(),x,y+8,0xFBE7C9);
+            if(t.familiar() && view.senseRank()>=2)
+                g.drawCenteredString(MC.font,MC.font.plainSubstrByWidth(entity.getName().getString(),92),Math.max(48,Math.min(w-48,x)),Math.min(h-11,y+8),0xFBE7C9);
             if(specialty==7 && d.length()<30)
-                g.drawCenteredString(MC.font,Math.round(entity.distanceTo(MC.player))+" m",x,y+8,0xFBE7C9);
+                g.drawCenteredString(MC.font,Math.round(entity.distanceTo(MC.player))+" m",x,y+(t.familiar()?19:8),0xFBE7C9);
         }
         g.drawCenteredString(MC.font,"^",w/2,h/2-3,0xFFFFFF);
         g.drawCenteredString(MC.font,"AHEAD",w/2,8,0xA7C0D7);

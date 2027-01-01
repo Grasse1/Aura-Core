@@ -13,24 +13,24 @@ import net.minecraftforge.network.simple.SimpleChannel;
 public final class Fundamental {
     static final String ID = "aurafundamental";
     static final SimpleChannel NET = NetworkRegistry.newSimpleChannel(
-        new ResourceLocation(ID,"practice"), () -> "6", "6"::equals, "6"::equals);
+        new ResourceLocation(ID,"practice"), () -> "7", "7"::equals, "7"::equals);
 
     enum Action { FLOW, SENSE, VEIL, REST, BURST, GIVE }
-    record Trace(int id, int pressure, boolean burst, int rgb, int light) {}
+    record Trace(int id, int pressure, boolean burst, int rgb, int light, boolean familiar) {}
     record View(int level, int xp, int flags, int senseRank, int veilRank, int cooldown, List<Trace> traces, List<UUID> seated, net.minecraft.nbt.CompoundTag mastery) {
         void write(FriendlyByteBuf b) {
             b.writeVarInt(level).writeVarInt(xp).writeByte(flags).writeByte(senseRank)
                 .writeByte(veilRank);
             b.writeVarInt(cooldown);
             b.writeCollection(traces, (buf,t) ->
-                buf.writeVarInt(t.id).writeByte(t.pressure).writeBoolean(t.burst).writeInt(t.rgb).writeByte(t.light));
+                buf.writeVarInt(t.id).writeByte(t.pressure).writeBoolean(t.burst).writeInt(t.rgb).writeByte(t.light).writeBoolean(t.familiar));
             b.writeCollection(seated, FriendlyByteBuf::writeUUID);
             b.writeNbt(mastery);
         }
         static View read(FriendlyByteBuf b) {
             return new View(b.readVarInt(), b.readVarInt(), b.readUnsignedByte(), b.readUnsignedByte(),
                 b.readUnsignedByte(), b.readVarInt(),
-                b.readList(buf -> new Trace(buf.readVarInt(), buf.readByte(), buf.readBoolean(),buf.readInt(),buf.readUnsignedByte())), b.readList(FriendlyByteBuf::readUUID), b.readNbt());
+                b.readList(buf -> new Trace(buf.readVarInt(), buf.readByte(), buf.readBoolean(),buf.readInt(),buf.readUnsignedByte(),buf.readBoolean())), b.readList(FriendlyByteBuf::readUUID), b.readNbt());
         }
     }
 

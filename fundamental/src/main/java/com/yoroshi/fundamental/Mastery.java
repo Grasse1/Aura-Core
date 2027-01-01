@@ -25,7 +25,7 @@ final class Mastery {
     static final String[][] EFFECT={
         {"More armor","Move faster","Lower drain","Harder strikes","Resist knockback","Speed at low health","Power at high aura"},
         {"Faster recovery","Tolerate small movements","Sense nearby life","Heal slowly","Rapid refill below half","Recover after bursting","Gain more after 5 seconds"},
-        {"Identify nearby players","Wider, denser scan","Earlier projectile alerts","Pierce one veil rank","Better scan while still","Lower drain","Read nearby distances"},
+        {"Recognize at longer range","Wider, denser scan","Earlier projectile alerts","Pierce one veil rank","Better scan while still","Lower drain","Read nearby distances"},
         {"Stronger while still","Stronger while walking","Stronger in darkness","Lower drain","Stronger at night","Stronger while sneaking","Stronger at low health"},
         {"Wider blast","Dash forward","Reflect incoming shots","Greater force","Faster cooldown on hit","Lower cost","Shorter cooldown"},
         {"Larger transfers","Restore a little health","Give more to injured","Longer reach","Share more up close","Boost depleted allies","Give more at high aura"}
@@ -60,13 +60,35 @@ final class Mastery {
         }
         migrate(t);
         AuraTypes.assign(t);
-        if(t.contains("Tree0")) return;
+        if(t.getBoolean("FourPaths")) return;
+        boolean legacy=t.contains("Tree0");
         Random rng=new Random(identity.getMostSignificantBits() ^ Long.rotateLeft(identity.getLeastSignificantBits(),17));
         for(int i=0;i<6;i++) {
             var paths=new ArrayList<>(List.of(1,2,3,4,5,6,7));
             Collections.shuffle(paths,rng);
-            t.putIntArray("Tree"+i,paths.subList(0,3+rng.nextInt(5)));
+            int[] old=t.getIntArray("Tree"+i), affinity=t.getIntArray("Affinity"+i);
+            int mask=t.getInt("Seen"+i), chosen=path(t,i);
+            var keep=new LinkedHashSet<Integer>();
+            if(chosen>0) keep.add(chosen);
+            for(int j=0;j<old.length;j++) if((mask&(1<<j))!=0) keep.add(old[j]);
+            for(int id:old) keep.add(id);
+            keep.addAll(paths);
+            int[] tree=keep.stream().limit(4).mapToInt(Integer::intValue).toArray();
+            int[] progress=new int[4];
+            int seen=0;
+            for(int j=0;j<4;j++) {
+                if(tree[j]==chosen) seen|=1<<j;
+                for(int k=0;k<old.length;k++) if(tree[j]==old[k]) {
+                    if((mask&(1<<k))!=0) seen|=1<<j;
+                    if(k<affinity.length) progress[j]=affinity[k];
+                }
+            }
+            t.putIntArray("Tree"+i,tree);
+            t.putIntArray("Affinity"+i,progress);
+            t.putInt("Seen"+i,seen);
         }
+        t.putBoolean("FourPaths",true);
+        if(legacy) return;
         t.putInt("Use2",t.getInt("Sense"));
         t.putInt("Use3",t.getInt("Veil"));
     }

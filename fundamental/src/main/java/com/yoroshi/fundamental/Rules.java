@@ -4,7 +4,7 @@ import net.minecraftforge.common.ForgeConfigSpec;
 
 final class Rules {
     private static final ForgeConfigSpec.Builder B=new ForgeConfigSpec.Builder();
-    static final ForgeConfigSpec.IntValue LIMIT=B.defineInRange("pathLimit",4,1,6);
+    static final ForgeConfigSpec.IntValue LIMIT=B.defineInRange("techniqueLimit",6,1,6);
     static final ForgeConfigSpec.IntValue FIRST=B.defineInRange("firstCost",25,0,100000);
     static final ForgeConfigSpec.IntValue STEP=B.defineInRange("additionalCost",15,0,100000);
     static final ForgeConfigSpec.IntValue XP=B.defineInRange("practiceXP",5,1,100);

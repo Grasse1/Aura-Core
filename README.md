@@ -1,4 +1,4 @@
-# Aura Core 1.4.1
+# Aura Core 1.5.0
 
 Shared storage for Forge 47.2.0 on Minecraft 1.20.1, Java 17. Install on both sides.
 Core alone has no keybinds, powers, sensing, concealment or regeneration.
@@ -52,6 +52,8 @@ Fundamental supplies player affinities. A single or matching pair has a fraction
 
 Natural aptitude ranges from 1 to 100. Developed aptitude approaches 100 as active training accumulates and reaches 50 after 3,600 qualifying seconds. Combined efficiency reduces sustained costs by up to 10 percent before other discounts. Neither value restricts levels.
 
-## Compatibility 1.4.1
+## Compatibility 1.5.0
 
 Use one copy of GeckoLib for Forge 1.20.1 (tested with 4.7.4). The client can also run without it. AuraMotion switches to smoothstep if GeckoLib easing fails to link or returns invalid data. Forge may still reject incompatible mod files before loading Core.
+
+AuraPanel supplies the animated frame and controls used by Fundamental 1.6.0 on K and N. Both client and server must use matching Fundamental networking versions.

@@ -51,7 +51,7 @@ public final class Practice {
     }
     public static boolean flowing(ServerPlayer p) { return (session(p).flags&FLOW)!=0; }
     static int rank(CompoundTag tag,String key) { return Math.min(5,1 + tag.getInt(key)/120); }
-    static int range(int rank) { return 25 * rank; }
+    static int range(int rank) { return rank>=3?125:25*rank; }
     static boolean hidden(int sensing, int veil) { return veil > 0 && veil >= sensing; }
     // Linear prediction for a short dodge warning. Ignore shots moving away.
     static boolean incoming(Vec3 offset,Vec3 velocity) {
@@ -274,7 +274,8 @@ public final class Practice {
             appliedFlow=active;
         }
         if (p.tickCount%5!=0 || p instanceof FakePlayer) return;
-        var view=new View(level(tag),tag.getInt("Practice")%100,flags,rank(tag,"Sense"),
+        if(p.tickCount%10==0) observe(p,tag);
+        var view=new View(level(tag),tag.getInt("Practice")%100,flags,Math.min(3,rank(tag,"Sense")),
             rank(tag,"Veil"),(tag.getInt("Recovery")+19)/20,scan(p,tag),seatedNear(p),AuraTypes.snapshot(p,tag));
         if (!view.equals(sent)) {
             NET.send(PacketDistributor.PLAYER.with(() -> p),view);
@@ -290,6 +291,43 @@ public final class Practice {
             .map(Player::getUUID).toList();
     }
 
+    // A private bounded list of signatures. Only a recognition bit goes to the client.
+    static void remember(CompoundTag tag,UUID signature) {
+        if(!tag.contains("Known")) tag.put("Known",new CompoundTag());
+        var known=tag.getCompound("Known");
+        String id=signature.toString();
+        if(known.contains(id)) return;
+        int slot=tag.getInt("NextKnown")&255;
+        String key="Slot"+slot;
+        if(known.contains(key)) known.remove(known.getString(key));
+        known.putString(key,id);
+        known.putBoolean(id,true);
+        tag.putInt("NextKnown",(slot+1)&255);
+    }
+
+    private static void observe(ServerPlayer p,CompoundTag tag) {
+        int distance=path(tag,2)==1?32:16;
+        var look=p.getLookAngle();
+        var eye=p.getEyePosition();
+        for(var target:p.level().getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(distance),
+            t -> t!=p && t.isAlive() && !t.isSpectator() && !t.isInvisibleTo(p)
+                && p.distanceToSqr(t)<=distance*distance)) {
+            if(look.dot(target.getEyePosition().subtract(eye).normalize())<.82 || !p.hasLineOfSight(target)) continue;
+            if(target instanceof ServerPlayer other && (session(other).flags&VEIL)!=0) continue;
+            AuraDataAccess.get(target).resolve().flatMap(AuraProfile::scan)
+                .ifPresent(profile -> remember(tag,profile.signature()));
+        }
+    }
+
+    static boolean recognizes(CompoundTag tag,int skill,UUID signature) {
+        return skill>=2 && tag.getCompound("Known").getBoolean(signature.toString());
+    }
+
+    private static boolean familiar(CompoundTag tag,LivingEntity target,int skill) {
+        return skill>=2 && tag.contains("Known") && AuraDataAccess.get(target).resolve().flatMap(AuraProfile::scan)
+            .map(profile -> recognizes(tag,skill,profile.signature())).orElse(false);
+    }
+
     private static int colorOf(LivingEntity entity) {
         return AuraDataAccess.get(entity).resolve().map(AuraProfile::color).orElse(0x59EEDF);
     }
@@ -299,7 +337,7 @@ public final class Practice {
         int talent=path(tag,2);
         boolean aware=flags==REST && path(tag,1)==3;
         int radius=Math.max(20,range(skill));
-        if(skill>0 && (talent==2 || talent==5 && stationary)) radius=Math.min(125,radius+(talent==2?15:25));
+        if(skill>0 && (talent==2 || talent==5 && stationary)) radius=Math.min(150,radius+(talent==2?15:25));
         final int limit=radius*radius;
         var targets=p.level().getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(radius),
             t -> t!=p && t.isAlive() && !t.isSpectator() && p.distanceToSqr(t)<=limit
@@ -308,7 +346,7 @@ public final class Practice {
         var result=new ArrayList<Trace>();
         double observer=AuraSignal.player(level(tag),(flags&FLOW)!=0);
         boolean own=(flags&FLOW)!=0 || burstTicks>0;
-        if(own) result.add(new Trace(p.getId(),0,burstTicks>0,colorOf(p),AuraSignal.light(observer)));
+        if(own) result.add(new Trace(p.getId(),0,burstTicks>0,colorOf(p),AuraSignal.light(observer),false));
         for (var t:targets) {
 
             boolean burst=false;
@@ -326,7 +364,7 @@ public final class Practice {
             } else if (!aware && skill==0) continue;
             double ratio=strength/observer;
             int pressure=ratio>=3 ? 2 : ratio>1.15 ? 1 : ratio<0.65 ? -1 : 0;
-            result.add(new Trace(t.getId(),pressure,burst,colorOf(t),AuraSignal.light(strength)));
+            result.add(new Trace(t.getId(),pressure,burst,colorOf(t),AuraSignal.light(strength),familiar(tag,t,skill)));
         }
         if(result.size()>48) {
             // Strong signatures first, nearest first within each tier. Keep the own trace.

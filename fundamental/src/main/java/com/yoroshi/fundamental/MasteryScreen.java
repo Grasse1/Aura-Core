@@ -1,7 +1,7 @@
 package com.yoroshi.fundamental;
 
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
+import com.yoroshi.auracore.client.AuraPanel;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -10,22 +10,25 @@ import static com.yoroshi.fundamental.Fundamental.*;
 
 final class MasteryScreen extends Screen {
     private static final int MINT=0x83F4D7, GOLD=0xFFDC98, TEXT=0xD0DFEA;
-    private int x,y,tab=1,tech,page;
+    private int x,y,tab=0,tech,page;
     private boolean abilities;
     private int quoted;
     private CompoundTag state;
     private Choice pending;
     private String question, benefit;
     private final String[] tabs={"Attributes","Basics","Principles","Aura Types"};
-    MasteryScreen() { super(Component.literal("Aura Mastery")); }
+    private final boolean techniques;
+    private int ticks;
+    MasteryScreen(boolean techniques) {
+        super(Component.literal(techniques?"Technique Paths":"Aura Mastery"));
+        this.techniques=techniques;
+        tab=techniques?1:0;
+    }
 
     @Override public boolean isPauseScreen() { return false; }
 
     private void button(int u,int v,int w,String label,boolean enabled,Runnable action) {
-        var b=Button.builder(Component.literal(label),ignored -> action.run())
-            .bounds(x+u,y+v,w,17).build();
-        b.active=enabled;
-        addRenderableWidget(b);
+        addRenderableWidget(AuraPanel.button(font,x+u,y+v,w,label,enabled,action));
     }
 
     private void confirm(Choice choice,String name,String effect) {
@@ -52,9 +55,9 @@ final class MasteryScreen extends Screen {
             });
             return;
         }
-        for(int i=0;i<4;i++) {
-            int k=i;
-            button(8+74*i,28,72,(tab==i?"§b":"")+tabs[i],true,()->{
+        for(int i=0;i<2;i++) {
+            int k=techniques?i+1:i*3;
+            button(8+149*i,28,145,(tab==k?"§b":"")+tabs[k],true,()->{
                 tab=k;abilities=false;page=0;tech=k==2?4:0;init();
             });
         }
@@ -98,6 +101,7 @@ final class MasteryScreen extends Screen {
     }
 
     @Override public void tick() {
+        ticks++;
         if(Display.view==null || minecraft.player==null || !minecraft.player.isAlive()) onClose();
         else if(!state.equals(Display.view.mastery())) init();
     }
@@ -110,10 +114,10 @@ final class MasteryScreen extends Screen {
     @Override public void render(GuiGraphics g,int mx,int my,float dt) {
         if(state==null || Display.view==null) return;
         renderBackground(g);
-        g.fill(x,y,x+310,y+224,0xFA0D1929);
-        g.fill(x,y,x+310,y+2,0xFF75E9D3);
-        text(g,9,11,"Aura Mastery",MINT);
-        text(g,139,11,"Lv "+Display.view.level()+"   "+(Display.view.level()==Practice.MAX_LEVEL?"MAX":Display.view.xp()+"/100 XP")+"   "+state.getInt("Points")+" pts",GOLD);
+        AuraPanel.draw(g,x,y,ticks+dt);
+        text(g,28,11,getTitle().getString(),MINT);
+        String summary="Lv "+Display.view.level()+"  "+(Display.view.level()==Practice.MAX_LEVEL?"MAX":Display.view.xp()+"/100 XP")+"  "+state.getInt("Points")+" pts";
+        text(g,301-font.width(summary),11,summary,GOLD);
         if(pending!=null) {
             g.drawCenteredString(font,question,x+155,y+62,MINT);
             g.drawCenteredString(font,benefit,x+155,y+85,TEXT);
@@ -149,10 +153,10 @@ final class MasteryScreen extends Screen {
                 g.fill(u,y+118,u+25,y+137,i<rank?0xFF165550:0xFF28364C);
                 g.drawCenteredString(font,"I".repeat(i+1),u+12,y+124,i<rank?MINT:TEXT);
             }
-            if(chosen>0) text(g,9,205,"Chosen  "+PATHS[tech][chosen-1],GOLD);
-            if(chosen>0) text(g,140,205,EFFECT[tech][chosen-1],TEXT);
+            if(chosen>0) text(g,9,205,PATHS[tech][chosen-1],GOLD);
+            if(chosen>0) text(g,108,205,EFFECT[tech][chosen-1],TEXT);
         }
-        if(pending==null && (tab==3 || tab!=0 && path(state,tech)==0)) {
+        if(pending==null && techniques && path(state,tech)==0) {
             int n=state.getInt("Count"),cap=state.getInt("Limit");
             text(g,9,205,"Paths  "+n+" / "+cap,GOLD);
             text(g,167,205,n>=cap?"Limit reached":"Next path  "+state.getInt("Cost")+" pts",MINT);
