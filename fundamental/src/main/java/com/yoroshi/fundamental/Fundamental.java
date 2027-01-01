@@ -13,7 +13,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 public final class Fundamental {
     static final String ID = "aurafundamental";
     static final SimpleChannel NET = NetworkRegistry.newSimpleChannel(
-        new ResourceLocation(ID,"practice"), () -> "3", "3"::equals, "3"::equals);
+        new ResourceLocation(ID,"practice"), () -> "4", "4"::equals, "4"::equals);
 
     enum Action { FLOW, SENSE, VEIL, REST, BURST, GIVE }
     record Trace(int id, int pressure, boolean burst) {}
@@ -34,17 +34,18 @@ public final class Fundamental {
         }
     }
 
-    record Choice(int technique,int slot) {}
+    record Choice(int technique,int slot,int price) {}
 
     public Fundamental() {
+        net.minecraftforge.fml.ModLoadingContext.get().registerConfig(net.minecraftforge.fml.config.ModConfig.Type.SERVER,Rules.SPEC);
         NET.messageBuilder(Choice.class,2,NetworkDirection.PLAY_TO_SERVER)
-            .encoder((v,b) -> b.writeInt(v.technique).writeInt(v.slot))
-            .decoder(b -> new Choice(b.readInt(),b.readInt()))
+            .encoder((v,b) -> b.writeInt(v.technique).writeInt(v.slot).writeInt(v.price))
+            .decoder(b -> new Choice(b.readInt(),b.readInt(),b.readInt()))
             .consumerMainThread((v,c) -> {
                 var player=c.get().getSender();
                 if(player!=null && player.isAlive() && !player.isSpectator())
                     com.yoroshi.auracore.api.AuraDataAccess.withData(player,d -> {
-                        if(Mastery.choose(d,v.technique,v.slot)) Practice.say(player,"Mastery committed");
+                        if(v.price==(v.technique<0?1:Mastery.cost(Practice.stats(d))) && Mastery.choose(d,v.technique,v.slot)) Practice.say(player,"Mastery committed");
                     });
             }).add();
         NET.messageBuilder(Action.class,0,NetworkDirection.PLAY_TO_SERVER)

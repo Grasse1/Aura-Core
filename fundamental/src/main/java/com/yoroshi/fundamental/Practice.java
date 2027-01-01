@@ -32,6 +32,16 @@ public final class Practice {
 
     static Practice session(Player p) { return sessions.computeIfAbsent(p, k -> new Practice()); }
     static CompoundTag stats(IAuraData data) { return data.getExtensionData(ID); }
+    @SubscribeEvent
+    public static void breakSpeed(PlayerEvent.BreakSpeed event) {
+        var p=event.getEntity();
+        if(p instanceof ServerPlayer) AuraDataAccess.withData(p,d ->
+            boostMining(event,stats(d).getInt("Strength")));
+    }
+    static void boostMining(PlayerEvent.BreakSpeed event,int points) {
+        if(points>0 && event.getNewSpeed()>0)
+            event.setNewSpeed((float)(event.getNewSpeed()*(1+points*Rules.read(Rules.MINING)/100)));
+    }
     static int level(CompoundTag tag) { return 1 + tag.getInt("Practice") / 100; }
     static int rank(CompoundTag tag,String key) { return Math.min(5,1 + tag.getInt(key)/120); }
     static int range(int rank) { return 25 * rank; }
@@ -239,7 +249,7 @@ public final class Practice {
                 if((flags&SENSE)!=0) practice(p,tag,2,habit);
                 if((flags&VEIL)!=0) practice(p,tag,3,habit);
                 int before=level(tag);
-                tag.putInt("Practice",tag.getInt("Practice")+5);
+                tag.putInt("Practice",tag.getInt("Practice")+Rules.read(Rules.XP));
                 if ((flags&SENSE)!=0) tag.putInt("Sense",tag.getInt("Sense")+1);
                 if ((flags&VEIL)!=0) tag.putInt("Veil",tag.getInt("Veil")+1);
                 if (before!=level(tag)) say(p,level(tag)==10 ? "Sensing and Concealment unlocked"
@@ -248,7 +258,7 @@ public final class Practice {
         }
         if (p.tickCount%5!=0 || p instanceof FakePlayer) return;
         var view=new View(level(tag),tag.getInt("Practice")%100,flags,rank(tag,"Sense"),
-            rank(tag,"Veil"),(tag.getInt("Recovery")+19)/20,scan(p,tag),seatedNear(p),visible(tag));
+            rank(tag,"Veil"),(tag.getInt("Recovery")+19)/20,scan(p,tag),seatedNear(p),AuraTypes.snapshot(p,tag));
         if (!view.equals(sent)) {
             NET.send(PacketDistributor.PLAYER.with(() -> p),view);
             sent=view;

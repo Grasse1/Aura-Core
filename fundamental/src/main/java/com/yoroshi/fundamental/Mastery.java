@@ -5,11 +5,12 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.*;
 import java.util.*;
+import static com.yoroshi.fundamental.Rules.*;
 import static com.yoroshi.fundamental.Practice.*;
 
 final class Mastery {
-    static final String[] STATS={"Strength","Speed","Durability","Vitality","Stamina","Capacity","Output","Control"};
-    static final String[] BENEFITS={"Melee damage","Movement speed","Armor","Maximum health","Resting recovery","Aura reserve","Burst force","Sustained efficiency"};
+    static final String[] STATS={"Strength","Speed","Endurance","Stamina","Capacity","Output","Control"};
+    static final String[] BENEFITS={"Melee and mining","Movement speed","Health and toughness","Resting recovery","Aura reserve","Burst force","Sustained efficiency"};
     static final String[] TECH={"Flow","Meditation","Sensing","Concealment","Burst","Transfer"};
     // Stable one-based IDs. Saved slots are never sorted by strength.
     static final String[][] PATHS={
@@ -29,13 +30,30 @@ final class Mastery {
         {"Larger transfers","Restore a little health","Give more to injured","Longer reach","Share more up close","Boost depleted allies","Give more at high aura"}
     };
 
+    static void migrate(CompoundTag t) {
+        if(t.contains("Durability") || t.contains("Vitality")) {
+            t.putInt("Endurance",t.getInt("Endurance")+t.getInt("Durability")+t.getInt("Vitality"));
+            t.remove("Durability");
+            t.remove("Vitality");
+        }
+    }
+    static int count(CompoundTag t) {
+        int n=0;
+        for(int i=0;i<TECH.length;i++) if(path(t,i)!=0) n++;
+        return n;
+    }
+    static int cost(CompoundTag t) {
+        return read(FIRST)+count(t)*read(STEP);
+    }
     static int points(CompoundTag t) {
         int lv=level(t), total=5*(lv-1)+10*(lv/5);
         for(String stat:STATS) total-=t.getInt(stat);
-        return total;
+        return total-t.getInt("PathSpent")-t.getInt("Durability")-t.getInt("Vitality");
     }
 
     static void seed(CompoundTag t,UUID identity) {
+        migrate(t);
+        AuraTypes.assign(t,identity);
         if(t.contains("Tree0")) return;
         Random rng=new Random(identity.getMostSignificantBits() ^ Long.rotateLeft(identity.getLeastSignificantBits(),17));
         for(int i=0;i<6;i++) {
@@ -85,6 +103,12 @@ final class Mastery {
     static CompoundTag visible(CompoundTag t) {
         var out=new CompoundTag();
         out.putInt("Points",points(t));
+        out.putInt("Cost",cost(t));
+        out.putInt("Count",count(t));
+        out.putInt("Limit",read(LIMIT));
+        out.putString("Benefit0","Damage +"+read(DAMAGE)+"%   Mining +"+read(MINING)+"%");
+        out.putString("Benefit1","Movement speed +"+read(SPEED)+"%");
+        out.putString("Benefit2","HP +"+read(HP)+"%   Toughness +"+read(TOUGH)+"%");
         for(String s:STATS) out.putInt(s,t.getInt(s));
         for(int i=0;i<6;i++) {
             int[] slots=t.getIntArray("Tree"+i).clone();
@@ -98,10 +122,11 @@ final class Mastery {
 
     static boolean choose(IAuraData d,int technique,int slot) {
         var t=stats(d);
+        migrate(t);
         if(technique==-1) {
             if(slot<0 || slot>=STATS.length || points(t)<=0) return false;
             var e=d.getEnergyStorage();
-            if(slot==5) {
+            if(slot==4) {
                 if(e.getCapacity()>Integer.MAX_VALUE-5) return false;
                 e.setCapacity(e.getCapacity()+5);
             }
@@ -111,26 +136,33 @@ final class Mastery {
         if(technique<0 || technique>=6 || stage(t,technique)!=3 || path(t,technique)!=0) return false;
         int[] tree=t.getIntArray("Tree"+technique);
         if(slot<0 || slot>=tree.length || (t.getInt("Seen"+technique)&(1<<slot))==0) return false;
+        int price=cost(t);
+        if(count(t)>=read(LIMIT) || points(t)<price) return false;
+        t.putInt("PathSpent",t.getInt("PathSpent")+price);
         t.putInt("Path"+technique,tree[slot]);
         return true;
     }
 
     static void apply(ServerPlayer p,CompoundTag t,int flow,boolean full) {
-        modifier(p,Attributes.ATTACK_DAMAGE,t.getInt("Strength")*.1+(flow==4?2:flow==7&&full?3:0));
-        modifier(p,Attributes.MOVEMENT_SPEED,.05*Math.tanh(t.getInt("Speed")*.02)
-            +(flow==2?.02:flow==6&&p.getHealth()<p.getMaxHealth()/2?.035:0));
-        modifier(p,Attributes.ARMOR,20*Math.tanh(t.getInt("Durability")*.01)+(flow==1?4:0));
-        modifier(p,Attributes.MAX_HEALTH,t.getInt("Vitality")*.5);
-        modifier(p,Attributes.KNOCKBACK_RESISTANCE,flow==5?.5:0);
+        int endurance=t.getInt("Endurance");
+        double damage=t.getInt("Strength")*read(DAMAGE)/100;
+        modifier(p,Attributes.ATTACK_DAMAGE,damage,true);
+        modifier(p,Attributes.MOVEMENT_SPEED,t.getInt("Speed")*read(SPEED)/100,true);
+        modifier(p,Attributes.MAX_HEALTH,endurance*read(HP)/100,true);
+        modifier(p,Attributes.ARMOR_TOUGHNESS,endurance*read(TOUGH)/100,true);
+        modifier(p,Attributes.ATTACK_DAMAGE,flow==4?2:flow==7&&full?3:0,false);
+        modifier(p,Attributes.MOVEMENT_SPEED,flow==2?.02:flow==6&&p.getHealth()<p.getMaxHealth()/2?.035:0,false);
+        modifier(p,Attributes.ARMOR,flow==1?4:0,false);
+        modifier(p,Attributes.KNOCKBACK_RESISTANCE,flow==5?.5:0,false);
     }
-    private static void modifier(ServerPlayer p,Attribute attribute,double amount) {
+    private static void modifier(ServerPlayer p,Attribute attribute,double amount,boolean percent) {
         var instance=p.getAttribute(attribute);
         if(instance==null) return;
-        var id=UUID.nameUUIDFromBytes(("aurafundamental/"+attribute.getDescriptionId())
+        var id=UUID.nameUUIDFromBytes(("aurafundamental/"+attribute.getDescriptionId()+"/"+percent)
             .getBytes(java.nio.charset.StandardCharsets.UTF_8));
         var old=instance.getModifier(id);
         if(old!=null && old.getAmount()==amount) return;
         if(old!=null) instance.removeModifier(id);
-        if(amount!=0) instance.addTransientModifier(new AttributeModifier(id,"Aura mastery",amount,AttributeModifier.Operation.ADDITION));
+        if(amount!=0) instance.addTransientModifier(new AttributeModifier(id,"Aura mastery",amount,percent?AttributeModifier.Operation.MULTIPLY_TOTAL:AttributeModifier.Operation.ADDITION));
     }
 }

@@ -10,11 +10,13 @@ import static com.yoroshi.fundamental.Fundamental.*;
 
 final class MasteryScreen extends Screen {
     private static final int MINT=0x83F4D7, GOLD=0xFFDC98, TEXT=0xD0DFEA;
-    private int x,y,tab=1,tech;
+    private int x,y,tab=1,tech,page;
+    private boolean abilities;
+    private int quoted;
     private CompoundTag state;
     private Choice pending;
     private String question, benefit;
-    private final String[] tabs={"Attributes","Basics","Principles"};
+    private final String[] tabs={"Attributes","Basics","Principles","Aura Types"};
     MasteryScreen() { super(Component.literal("Aura Mastery")); }
 
     @Override public boolean isPauseScreen() { return false; }
@@ -28,6 +30,7 @@ final class MasteryScreen extends Screen {
 
     private void confirm(Choice choice,String name,String effect) {
         pending=choice;
+        quoted=state.getInt("Cost");
         question=name;
         benefit=effect;
         init();
@@ -39,6 +42,7 @@ final class MasteryScreen extends Screen {
         state=Display.view.mastery();
         x=(width-310)/2;
         y=(height-224)/2;
+        if(pending!=null && pending.technique()>=0 && quoted!=state.getInt("Cost")) pending=null;
         if(pending!=null) {
             button(42,151,105,"Cancel",true,()->{pending=null;init();});
             button(163,151,105,"Commit",true,()->{
@@ -48,17 +52,27 @@ final class MasteryScreen extends Screen {
             });
             return;
         }
-        for(int i=0;i<3;i++) {
+        for(int i=0;i<4;i++) {
             int k=i;
-            button(8+99*i,28,96,(tab==i?"§b":"")+tabs[i],true,()->{
-                tab=k;tech=k==2?4:0;init();
+            button(8+74*i,28,72,(tab==i?"§b":"")+tabs[i],true,()->{
+                tab=k;abilities=false;page=0;tech=k==2?4:0;init();
             });
         }
+        if(tab==3) {
+            button(92,164,126,abilities?"Back":"Abilities",state.contains("Primary"),()->{
+                abilities=!abilities;page=0;init();
+            });
+            if(abilities) {
+                button(20,164,50,"<",page>0,()->{page--;init();});
+                button(240,164,50,">",state.contains("Ability"+(page*5+5)),()->{page++;init();});
+            }
+            return;
+        }
         if(tab==0) {
-            for(int i=0;i<8;i++) {
+            for(int i=0;i<STATS.length;i++) {
                 int k=i;
                 button(8+i/4*150,78+i%4*28,144,STATS[i]+"   "+state.getInt(STATS[i])+"   +",
-                    state.getInt("Points")>0,()->confirm(new Choice(-1,k),STATS[k]+" +1",BENEFITS[k]));
+                    state.getInt("Points")>0,()->confirm(new Choice(-1,k,1),STATS[k]+" +1",k<3?state.getString("Benefit"+k):BENEFITS[k]));
             }
             return;
         }
@@ -73,7 +87,7 @@ final class MasteryScreen extends Screen {
             int slot=i,id=tree[i];
             String name=id==0?"???":PATHS[tech][id-1];
             button(209,branchY(i,tree.length),93,(id!=0 && id==chosen?"§b":"")+name,
-                id>0 && chosen==0,()->confirm(new Choice(tech,slot),name,EFFECT[tech][id-1]));
+                id>0 && chosen==0 && state.getInt("Count")<state.getInt("Limit") && state.getInt("Points")>=state.getInt("Cost"),()->confirm(new Choice(tech,slot,state.getInt("Cost")),name,EFFECT[tech][id-1]));
         }
     }
 
@@ -103,7 +117,20 @@ final class MasteryScreen extends Screen {
         if(pending!=null) {
             g.drawCenteredString(font,question,x+155,y+62,MINT);
             g.drawCenteredString(font,benefit,x+155,y+85,TEXT);
-            g.drawCenteredString(font,pending.technique()<0?"Spend one point permanently?":"Permanently lock the other paths here?",x+155,y+116,GOLD);
+            g.drawCenteredString(font,pending.technique()<0?"Spend one point permanently?":"Spend "+quoted+" pts and lock sibling paths forever?",x+155,y+116,GOLD);
+        } else if(tab==3) {
+            if(abilities) {
+                g.drawCenteredString(font,"Abilities",x+155,y+58,MINT);
+                if(!state.contains("Ability0")) g.drawCenteredString(font,"???",x+155,y+103,TEXT);
+                for(int i=0;i<5;i++) g.drawCenteredString(font,font.plainSubstrByWidth(
+                    state.getString("Ability"+(5*page+i)),270),x+155,y+79+i*15,TEXT);
+            } else {
+                text(g,20,65,state.contains("Primary")?"Awakened":"Dormant",MINT);
+                text(g,20,97,"Primary",TEXT);
+                text(g,165,97,"Secondary",TEXT);
+                text(g,20,118,state.contains("Primary")?state.getString("Primary"):"???",GOLD);
+                text(g,165,118,state.contains("Secondary")?state.getString("Secondary"):"???",GOLD);
+            }
         } else if(tab==0) {
             text(g,10,56,"Select an attribute to review its effect.",TEXT);
             text(g,10,204,"Spent points cannot be reset.",GOLD);
@@ -121,8 +148,13 @@ final class MasteryScreen extends Screen {
                 g.fill(u,y+118,u+25,y+137,i<rank?0xFF165550:0xFF28364C);
                 g.drawCenteredString(font,"I".repeat(i+1),u+12,y+124,i<rank?MINT:TEXT);
             }
-            text(g,9,205,chosen==0?"No path chosen":"Chosen  "+PATHS[tech][chosen-1],GOLD);
+            if(chosen>0) text(g,9,205,"Chosen  "+PATHS[tech][chosen-1],GOLD);
             if(chosen>0) text(g,140,205,EFFECT[tech][chosen-1],TEXT);
+        }
+        if(pending==null && (tab==3 || tab!=0 && path(state,tech)==0)) {
+            int n=state.getInt("Count"),cap=state.getInt("Limit");
+            text(g,9,205,"Paths  "+n+" / "+cap,GOLD);
+            text(g,167,205,n>=cap?"Limit reached":"Next path  "+state.getInt("Cost")+" pts",MINT);
         }
         super.render(g,mx,my,dt);
     }

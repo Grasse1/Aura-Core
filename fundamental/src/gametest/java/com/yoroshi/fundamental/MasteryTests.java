@@ -23,14 +23,14 @@ public class MasteryTests {
         h.assertTrue(points(t)==30,"Level five");
         t.putInt("Practice",900);
         h.assertTrue(points(t)==65,"Level ten");
-        h.assertTrue(choose(d,-1,5) && d.getEnergyStorage().getCapacity()==105,"Capacity");
-        for(int i=0;i<64;i++) h.assertTrue(choose(d,-1,i%8),"Rejected point");
+        h.assertTrue(choose(d,-1,4) && d.getEnergyStorage().getCapacity()==105,"Capacity");
+        for(int i=0;i<64;i++) h.assertTrue(choose(d,-1,i%7),"Rejected point");
         h.assertTrue(points(t)==0 && !choose(d,-1,4) && !choose(d,-1,8),"Overspend");
         var p=PrincipleTests.player(h);
         double old=p.getAttributeValue(Attributes.ATTACK_DAMAGE);
         apply(p,t,0,false);
         apply(p,t,0,false);
-        h.assertTrue(Math.abs(p.getAttributeValue(Attributes.ATTACK_DAMAGE)-old-.8)<.001,"Stacked modifiers");
+        h.assertTrue(Math.abs(p.getAttributeValue(Attributes.ATTACK_DAMAGE)-old*1.01)<.001,"Stacked modifiers");
         h.succeed();
     }
 
@@ -61,7 +61,7 @@ public class MasteryTests {
         initialize(d);
         var t=stats(d);
         seed(t,new UUID(1,2));
-        t.putInt("Practice",900);
+        t.putInt("Practice",3500);
         for(int i=0;i<6;i++) {
             int[] ids=t.getIntArray("Tree"+i);
             int count=i>=4?8:i>=2?240:60;
@@ -69,9 +69,10 @@ public class MasteryTests {
             h.assertTrue(t.getInt("Seen"+i)==2 && !choose(d,i,0),"Habit or hidden slot check");
             for(int j=0;j<45;j++) train(t,i,ids[0]);
             h.assertTrue(!choose(d,i,-1) && !choose(d,i,7),"Invalid slot");
-            h.assertTrue(choose(d,i,1) && !choose(d,i,0),"Permanent choice bypass");
+            h.assertTrue((choose(d,i,1)==(i<4)) && !choose(d,i,0),"Permanent choice bypass");
         }
-        choose(d,-1,5);
+        h.assertTrue(t.getInt("PathSpent")==190,"Path prices");
+        choose(d,-1,4);
         var restored=new AuraEntityData();
         restored.deserializeNBT(d.serializeNBT().copy());
         seed(stats(restored),UUID.randomUUID());
@@ -86,6 +87,7 @@ public class MasteryTests {
         var d=AuraDataAccess.get(p).orElseThrow(AssertionError::new);
         var t=stats(d);
         var state=session(p);
+        t.putInt("Practice",100);
         act(p,Fundamental.Action.FLOW);
         t.putIntArray("Tree0",new int[]{1,2,3});
         for(int i=0;i<=60;i++) {
@@ -116,9 +118,28 @@ public class MasteryTests {
         h.assertTrue(!HostCommands.change(d,HostCommands.Operation.LEVEL,9),"Demotion");
         h.assertTrue(!HostCommands.change(d,HostCommands.Operation.XP,-100),"Negative XP");
         initialize(d);
-        choose(d,-1,5);
+        choose(d,-1,4);
         HostCommands.change(d,HostCommands.Operation.REFILL,0);
         h.assertTrue(d.getEnergyStorage().getEnergy()==105 && points(t)==64,"Reserve or spending");
+        h.succeed();
+    }
+
+    @GameTest(templateNamespace="minecraft",template="igloo/top")
+    public static void awakening(GameTestHelper h) {
+        var t=stats(new AuraEntityData());
+        t.putInt("Durability",4);
+        t.putInt("Vitality",6);
+        t.putInt("Practice",900);
+        seed(t,new UUID(8,4));
+        h.assertTrue(AuraTypes.readIdentity(t).isEmpty() && points(t)==55,"Early reveal or lost points");
+        t.putInt("Practice",1000);
+        seed(t,new UUID(8,4));
+        h.assertTrue(t.getInt("Endurance")==10 && AuraTypes.readIdentity(t).isPresent(),"Awakening");
+        var r=new Random(42);
+        for(int i=0;i<1000;i++) {
+            var id=AuraTypes.roll(r,0,1,0,1);
+            h.assertTrue(id.secondary().isPresent() && id.affinity(AuraTypes.Type.SPECIAL)<2,"Invalid hybrid");
+        }
         h.succeed();
     }
 }

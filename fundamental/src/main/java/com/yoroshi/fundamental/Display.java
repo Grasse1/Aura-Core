@@ -74,6 +74,12 @@ public final class Display {
         }
     }
 
+    @SubscribeEvent
+    public static void breakSpeed(net.minecraftforge.event.entity.player.PlayerEvent.BreakSpeed event) {
+        if(view!=null && event.getEntity()==MC.player)
+            Practice.boostMining(event,view.mastery().getInt("Strength"));
+    }
+
     static void receive(View v) {
         view=v;
         for(var t:v.traces()) if(t.burst()) waves.putIfAbsent(t.id(),clock);
