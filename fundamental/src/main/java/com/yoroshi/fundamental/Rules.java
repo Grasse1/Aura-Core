@@ -7,7 +7,6 @@ final class Rules {
     static final ForgeConfigSpec.IntValue LIMIT=B.defineInRange("pathLimit",4,1,6);
     static final ForgeConfigSpec.IntValue FIRST=B.defineInRange("firstCost",25,0,100000);
     static final ForgeConfigSpec.IntValue STEP=B.defineInRange("additionalCost",15,0,100000);
-    static final ForgeConfigSpec.IntValue LEVEL=B.defineInRange("awakeningLevel",11,1,10000);
     static final ForgeConfigSpec.IntValue XP=B.defineInRange("practiceXP",5,1,100);
     static final ForgeConfigSpec.IntValue SINGLE=B.defineInRange("ordinaryWeight",900,0,100000);
     static final ForgeConfigSpec.IntValue DOUBLE=B.defineInRange("dualWeight",70,0,100000);

@@ -35,7 +35,7 @@ public final class HostCommands {
                 .then(Commands.argument("amount",IntegerArgumentType.integer(1,100000))
                     .executes(c -> run(c.getSource(),Operation.XP,IntegerArgumentType.getInteger(c,"amount")))))
             .then(Commands.literal("level")
-                .then(Commands.argument("target",IntegerArgumentType.integer(1,10000))
+                .then(Commands.argument("target",IntegerArgumentType.integer(1,Practice.MAX_LEVEL))
                     .executes(c -> run(c.getSource(),Operation.LEVEL,IntegerArgumentType.getInteger(c,"target")))))
             .then(Commands.literal("refill").executes(c -> run(c.getSource(),Operation.REFILL,0))));
     }
@@ -94,8 +94,8 @@ public final class HostCommands {
         var energy=data.getEnergyStorage();
         player.sendSystemMessage(Component.literal(op==Operation.REFILL
             ? "Aura "+energy.getEnergy()+" / "+energy.getCapacity()
-            : "Mastery "+Practice.level(tag)+"  •  "+tag.getInt("Practice")%100
-                +" / 100 XP  •  "+Mastery.points(tag)+" available points  •  Aura "+energy.getEnergy()+"/"+energy.getCapacity()));
+            : "Mastery "+Practice.level(tag)+"  •  "+(Practice.level(tag)==Practice.MAX_LEVEL?"MAX":tag.getInt("Practice")%100+" / 100 XP")
+                +"  •  "+Mastery.points(tag)+" available points  •  Aura "+energy.getEnergy()+"/"+energy.getCapacity()));
         return 1;
     }
 
@@ -117,11 +117,11 @@ public final class HostCommands {
         int current=tag.getInt("Practice");
         if(value<1) return false;
         if(op==Operation.LEVEL) {
-            if(value>10000 || value<=Practice.level(tag)) return false;
-            tag.putInt("Practice",(value-1)*100+current%100);
+            if(value>Practice.MAX_LEVEL || value<=Practice.level(tag)) return false;
+            Practice.setXP(tag,(value-1)*100+current%100);
         } else {
-            if(value>100000 || current>Integer.MAX_VALUE-value) return false;
-            tag.putInt("Practice",current+value);
+            if(value>100000 || current>=Practice.MAX_XP) return false;
+            Practice.setXP(tag,current+value);
         }
         return true;
     }

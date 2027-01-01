@@ -1,0 +1,85 @@
+package com.yoroshi.aurapowers;
+
+import com.yoroshi.fundamental.AuraTypes;
+import com.yoroshi.fundamental.Practice;
+import java.util.*;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+@Mod("aurapowers")
+@Mod.EventBusSubscriber(modid="aurapowers")
+public final class Awakening {
+    public Awakening() {
+        AuraTypes.registerAbilities((player,id) -> powers(player,id).stream().map(p -> p.label).toList());
+    }
+
+    enum Power {
+        FIST("Iron Fist"), SKIN("Stone Skin"), PULSE("Far Pulse"), BOLT("Bolt Ward"),
+        EDGE("Forged Edge"), AEGIS("Woven Aegis"), SHIFT("Night Shift"), FLAME("Emberform"),
+        GRIP("Ground Bind"), REPEL("Repulsion"), ECHO("Last Echo"), VOID("Void Mantle");
+        final String label;
+        Power(String label) { this.label=label; }
+    }
+
+    // Keep each pair in save order. Twin affinities get both powers.
+    static Power pick(AuraTypes.Type type,boolean second) {
+        return switch(type) {
+            case BODY_ENHANCER -> second?Power.SKIN:Power.FIST;
+            case EMITTER -> second?Power.BOLT:Power.PULSE;
+            case CREATOR -> second?Power.AEGIS:Power.EDGE;
+            case TRANSFORMER -> second?Power.FLAME:Power.SHIFT;
+            case MANIPULATOR -> second?Power.REPEL:Power.GRIP;
+            case SPECIAL -> second?Power.VOID:Power.ECHO;
+        };
+    }
+
+    static List<Power> select(AuraTypes.Identity id,long seed) {
+        boolean first=(seed&1)!=0;
+        var a=pick(id.primary(),first);
+        if(id.secondary().isEmpty()) return List.of(a);
+        var b=id.secondary().get();
+        return List.of(a,pick(b,b==id.primary()?!first:(seed&2)!=0));
+    }
+
+    private static List<Power> powers(ServerPlayer p,AuraTypes.Identity id) {
+        return AuraTypes.powerSeed(p).map(seed -> select(id,seed)).orElse(List.of());
+    }
+
+    @SubscribeEvent
+    public static void hurt(LivingHurtEvent event) {
+        if(!(event.getSource().getEntity() instanceof LivingEntity attacker)) return;
+        var target=event.getEntity();
+        if(target==attacker) return;
+        boolean direct=event.getSource().getDirectEntity()==attacker;
+        if(attacker instanceof ServerPlayer p && Practice.flowing(p))
+            apply(event,p,target,true,direct);
+        if(target instanceof ServerPlayer p && Practice.flowing(p))
+            apply(event,p,attacker,false,direct);
+    }
+
+    private static void apply(LivingHurtEvent event,ServerPlayer p,LivingEntity other,boolean attack,boolean direct) {
+        var identity=AuraTypes.awakened(p);
+        if(identity.isEmpty()) return;
+        float factor=1;
+        for(var power:powers(p,identity.get())) {
+            factor+=switch(power) {
+                case FIST -> attack && direct?.08f:0;
+                case SKIN -> !attack && direct?-.08f:0;
+                case PULSE -> attack && p.distanceToSqr(other)>=36?.15f:0;
+                case BOLT -> !attack && !direct?-.15f:0;
+                case EDGE -> attack && direct && !p.getMainHandItem().isEmpty()?.09f:0;
+                case AEGIS -> !attack && !p.getOffhandItem().isEmpty()?-.08f:0;
+                case SHIFT -> attack && !p.level().isDay()?.12f:0;
+                case FLAME -> attack && other.isOnFire()?.16f:0;
+                case GRIP -> attack && other.onGround()?.07f:0;
+                case REPEL -> !attack && p.distanceToSqr(other)<9?-.09f:0;
+                case ECHO -> attack && p.getHealth()<p.getMaxHealth()/2?.2f:0;
+                case VOID -> !attack && p.getHealth()<p.getMaxHealth()/2?-.2f:0;
+            };
+        }
+        if(factor!=1) event.setAmount(event.getAmount()*factor);
+    }
+}

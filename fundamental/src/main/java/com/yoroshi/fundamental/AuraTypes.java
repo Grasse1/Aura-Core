@@ -52,12 +52,29 @@ public final class AuraTypes {
                 read(SINGLE),read(DOUBLE),read(RARE),read(MIX));
         tag.putString("Primary",identity.primary.name());
         tag.remove("Secondary");
+        tag.remove("PowerSeed");
+        awaken(tag);
         identity.secondary.ifPresent(type -> tag.putString("Secondary",type.name()));
     }
 
     static void assign(CompoundTag tag) {
         if(!tag.contains("Primary")) reroll(tag);
-        if(!tag.getBoolean("Awake") && Practice.level(tag)>=read(LEVEL)) tag.putBoolean("Awake",true);
+        if(!tag.getBoolean("Awake") || !tag.contains("PowerSeed")) awaken(tag);
+    }
+
+    private static void awaken(CompoundTag tag) {
+        if(Practice.level(tag)<11) return;
+        tag.putBoolean("Awake",true);
+        if(!tag.contains("PowerSeed")) tag.putLong("PowerSeed",java.util.concurrent.ThreadLocalRandom.current().nextLong());
+    }
+
+    public static Optional<Long> powerSeed(ServerPlayer player) {
+        return AuraDataAccess.get(player).resolve().map(Practice::stats)
+            .filter(t -> levelReady(t)).map(t -> t.getLong("PowerSeed"));
+    }
+
+    private static boolean levelReady(CompoundTag t) {
+        return Practice.level(t)>=11 && t.getBoolean("Awake") && t.contains("PowerSeed");
     }
 
     static Optional<Identity> readIdentity(CompoundTag t) {

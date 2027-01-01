@@ -3,7 +3,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '[6.0,6.2)'
 }
 group = 'com.yoroshi.aurafundamental'
-version = '1.4.2'
+version = '1.5.0'
 base { archivesName = 'aurafundamental' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 sourceSets {
@@ -52,3 +52,17 @@ tasks.named('jar').configure { finalizedBy 'reobfJar' }
 
 if (project.hasProperty('fundamentalTests')) sourceSets.main.java.srcDir 'src/gametest/java'
 tasks.named('jar').configure { manifest.attributes('MixinConfigs': 'aurafundamental.mixins.json') }
+
+sourceSets {
+    powers {
+        compileClasspath += sourceSets.main.output + sourceSets.core.output + configurations.compileClasspath
+    }
+}
+tasks.register('powersJar', Jar) {
+    from sourceSets.powers.output
+    archiveBaseName = 'aurapowers'
+    archiveVersion = '1.6.0'
+}
+reobf { powersJar {} }
+tasks.named('powersJar').configure { finalizedBy 'reobfPowersJar' }
+tasks.named('build').configure { dependsOn 'powersJar' }

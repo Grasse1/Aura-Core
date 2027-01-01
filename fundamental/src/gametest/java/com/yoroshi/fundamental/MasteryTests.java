@@ -140,6 +140,11 @@ public class MasteryTests {
         t.putInt("Practice",1000);
         seed(t,new UUID(8,4));
         h.assertTrue(t.getInt("Endurance")==10 && AuraTypes.readIdentity(t).isPresent(),"Awakening");
+        h.assertTrue(t.contains("PowerSeed"),"Missing power seed");
+        long power=t.getLong("PowerSeed");
+        setXP(t,100000);
+        h.assertTrue(level(t)==300 && t.getInt("Practice")==29900,"XP overflow");
+        h.assertTrue(t.getLong("PowerSeed")==power,"Level changed power");
         var saved=t.copy();
         AuraTypes.assign(t);
         h.assertTrue(t.equals(saved),"Existing identity changed");

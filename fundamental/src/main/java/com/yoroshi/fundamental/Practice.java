@@ -43,7 +43,13 @@ public final class Practice {
         if(points>0 && event.getNewSpeed()>0)
             event.setNewSpeed((float)(event.getNewSpeed()*(1+points*Rules.read(Rules.MINING)/100)));
     }
-    static int level(CompoundTag tag) { return 1 + tag.getInt("Practice") / 100; }
+    static final int MAX_LEVEL=300, MAX_XP=(MAX_LEVEL-1)*100;
+    static int level(CompoundTag tag) { return Math.min(MAX_LEVEL,1 + tag.getInt("Practice") / 100); }
+    static void setXP(CompoundTag tag,long xp) {
+        tag.putInt("Practice",(int)Math.min(MAX_XP,Math.max(0L,xp)));
+        AuraTypes.assign(tag);
+    }
+    public static boolean flowing(ServerPlayer p) { return (session(p).flags&FLOW)!=0; }
     static int rank(CompoundTag tag,String key) { return Math.min(5,1 + tag.getInt(key)/120); }
     static int range(int rank) { return 25 * rank; }
     static boolean hidden(int sensing, int veil) { return veil > 0 && veil >= sensing; }
@@ -249,11 +255,11 @@ public final class Practice {
                 if((flags&SENSE)!=0) practice(p,tag,2,habit);
                 if((flags&VEIL)!=0) practice(p,tag,3,habit);
                 int before=level(tag);
-                tag.putInt("Practice",tag.getInt("Practice")+Rules.read(Rules.XP));
+                if(before<MAX_LEVEL) setXP(tag,(long)tag.getInt("Practice")+Rules.read(Rules.XP));
                 if ((flags&SENSE)!=0) tag.putInt("Sense",tag.getInt("Sense")+1);
                 if ((flags&VEIL)!=0) tag.putInt("Veil",tag.getInt("Veil")+1);
                 if (before!=level(tag)) say(p,level(tag)==10 ? "Sensing and Concealment unlocked"
-                    : "Aura Mastery "+level(tag));
+                    : level(tag)==11 ? "Aura awakened" : "Aura Mastery "+level(tag));
             }
         }
         // Reapply on every transition, including exhaustion on this tick.

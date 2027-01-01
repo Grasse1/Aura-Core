@@ -113,7 +113,7 @@ final class MasteryScreen extends Screen {
         g.fill(x,y,x+310,y+224,0xFA0D1929);
         g.fill(x,y,x+310,y+2,0xFF75E9D3);
         text(g,9,11,"Aura Mastery",MINT);
-        text(g,139,11,"Lv "+Display.view.level()+"   "+Display.view.xp()+"/100 XP   "+state.getInt("Points")+" pts",GOLD);
+        text(g,139,11,"Lv "+Display.view.level()+"   "+(Display.view.level()==Practice.MAX_LEVEL?"MAX":Display.view.xp()+"/100 XP")+"   "+state.getInt("Points")+" pts",GOLD);
         if(pending!=null) {
             g.drawCenteredString(font,question,x+155,y+62,MINT);
             g.drawCenteredString(font,benefit,x+155,y+85,TEXT);

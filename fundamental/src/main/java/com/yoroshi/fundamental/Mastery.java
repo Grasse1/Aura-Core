@@ -47,12 +47,17 @@ final class Mastery {
         return read(FIRST)+count(t)*read(STEP);
     }
     static int points(CompoundTag t) {
-        int lv=level(t), total=10*(lv-1)+20*(lv/5)+t.getInt("BonusPoints");
+        int lv=level(t), total=10*(lv-1)+20*(lv/5)+t.getInt("BonusPoints")+t.getInt("LegacyPoints");
         for(String stat:STATS) total-=t.getInt(stat);
         return total-t.getInt("PathSpent")-t.getInt("Durability")-t.getInt("Vitality");
     }
 
     static void seed(CompoundTag t,UUID identity) {
+        if(t.getInt("Practice")>MAX_XP) {
+            int oldLevel=1+t.getInt("Practice")/100;
+            t.putInt("LegacyPoints",10*(oldLevel-MAX_LEVEL)+20*(oldLevel/5-MAX_LEVEL/5));
+            t.putInt("Practice",MAX_XP);
+        }
         migrate(t);
         AuraTypes.assign(t);
         if(t.contains("Tree0")) return;
