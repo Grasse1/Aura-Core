@@ -217,7 +217,7 @@ public final class Display {
             boolean far=delta.lengthSqr()>400;
             float radius=entity.getBbWidth()*0.62f+0.09f;
             float height=entity.getBbHeight();
-            int color=t.pressure()==2?0xFF785C:t.pressure()==1?0xFFD178:t.pressure()<0?0x91AFCA:0x59EEDF;
+            int color=t.rgb();
             if(!self) {
                 int count=far?3:t.pressure()==2?24:t.pressure()<0?7:15;
                 for(int i=0;i<count;i++) {

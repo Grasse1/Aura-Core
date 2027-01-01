@@ -4,7 +4,7 @@ import net.minecraft.nbt.CompoundTag;
 
 /**
  * Persistent, entity-owned aura data shared by Aura ecosystem modules.
- * The core deliberately does not decide regeneration, aptitude, powers or skills.
+ * The core deliberately does not decide regeneration, powers or skills.
  */
 public interface IAuraData {
     AuraEnergyStorage getEnergyStorage();
@@ -15,3 +15,4 @@ public interface IAuraData {
     CompoundTag serializeNBT();
     void deserializeNBT(CompoundTag tag);
 }
+

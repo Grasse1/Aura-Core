@@ -1,6 +1,8 @@
 package com.yoroshi.fundamental;
 
 import com.yoroshi.auracore.api.AuraDataAccess;
+import com.yoroshi.auracore.api.AuraProfile;
+import com.yoroshi.auracore.api.IAuraData;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import java.util.*;
@@ -53,8 +55,17 @@ public final class AuraTypes {
         tag.putString("Primary",identity.primary.name());
         tag.remove("Secondary");
         tag.remove("PowerSeed");
+        tag.remove("ProfileBound");
         awaken(tag);
         identity.secondary.ifPresent(type -> tag.putString("Secondary",type.name()));
+    }
+
+    static void bindProfile(IAuraData data,CompoundTag tag) {
+        if(tag.getBoolean("ProfileBound")) return;
+        AuraProfile.initialize(data,true,0);
+        AuraProfile.bind(data,AuraProfile.Affinity.valueOf(tag.getString("Primary")),
+            tag.contains("Secondary")?Optional.of(AuraProfile.Affinity.valueOf(tag.getString("Secondary"))):Optional.empty());
+        tag.putBoolean("ProfileBound",true);
     }
 
     static void assign(CompoundTag tag) {

@@ -90,6 +90,7 @@ public final class Practice {
         initialize(d);
         var tag=stats(d);
         seed(tag,p.getUUID());
+        AuraTypes.bindProfile(d,tag);
         var e=d.getEnergyStorage();
         if ((action==Action.SENSE || action==Action.VEIL) && level(tag)<10) {
             say(p,"Train Aura Mastery to level 10 first");
@@ -198,6 +199,7 @@ public final class Practice {
         initialize(d);
         var tag=stats(d);
         seed(tag,p.getUUID());
+        AuraTypes.bindProfile(d,tag);
         var energy=d.getEnergyStorage();
         if (debounce>0) debounce--;
         if (burstTicks>0) burstTicks--;
@@ -224,6 +226,7 @@ public final class Practice {
             last=p.position();
             int cost=Integer.bitCount(flags & (FLOW|SENSE|VEIL));
             if (cost>0) {
+                savings+=cost*AuraProfile.scan(d).map(AuraProfile::efficiency).orElse(0.0);
                 savings+=cost*.45*Math.tanh(tag.getInt("Control")*.03);
                 if((flags&FLOW)!=0 && path(tag,0)==3) savings+=.35;
                 if((flags&SENSE)!=0 && path(tag,2)==6) savings+=.35;
@@ -255,6 +258,7 @@ public final class Practice {
                 if((flags&SENSE)!=0) practice(p,tag,2,habit);
                 if((flags&VEIL)!=0) practice(p,tag,3,habit);
                 int before=level(tag);
+                AuraProfile.trainSecond(d);
                 if(before<MAX_LEVEL) setXP(tag,(long)tag.getInt("Practice")+Rules.read(Rules.XP));
                 if ((flags&SENSE)!=0) tag.putInt("Sense",tag.getInt("Sense")+1);
                 if ((flags&VEIL)!=0) tag.putInt("Veil",tag.getInt("Veil")+1);
@@ -286,6 +290,10 @@ public final class Practice {
             .map(Player::getUUID).toList();
     }
 
+    private static int colorOf(LivingEntity entity) {
+        return AuraDataAccess.get(entity).resolve().map(AuraProfile::color).orElse(0x59EEDF);
+    }
+
     List<Trace> scan(ServerPlayer p,CompoundTag tag) {
         int skill=(flags&SENSE)!=0 ? rank(tag,"Sense") : 0;
         int talent=path(tag,2);
@@ -298,7 +306,7 @@ public final class Practice {
                 && (aware || skill>0 || t instanceof Player));
         targets.sort(Comparator.comparingDouble(t -> p.distanceToSqr(t)));
         var result=new ArrayList<Trace>();
-        if ((flags&FLOW)!=0 || burstTicks>0) result.add(new Trace(p.getId(),0,burstTicks>0));
+        if ((flags&FLOW)!=0 || burstTicks>0) result.add(new Trace(p.getId(),0,burstTicks>0,colorOf(p)));
         for (var t:targets) {
             if (result.size()>=48) break;
             boolean burst=false;
@@ -316,7 +324,7 @@ public final class Practice {
             } else if (!aware && skill==0) continue;
             double ratio=strength/(1+level(tag)/10.0);
             int pressure=ratio>=3 ? 2 : ratio>1.15 ? 1 : ratio<0.65 ? -1 : 0;
-            result.add(new Trace(t.getId(),pressure,burst));
+            result.add(new Trace(t.getId(),pressure,burst,colorOf(t)));
         }
         return result;
     }

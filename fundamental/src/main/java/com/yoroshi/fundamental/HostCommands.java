@@ -59,6 +59,7 @@ public final class HostCommands {
             return 0;
         }
         AuraTypes.reroll(tag);
+        AuraTypes.bindProfile(data,tag);
         var result=AuraTypes.readIdentity(tag).orElseThrow();
         player.sendSystemMessage(Component.literal("Aura rerolled • "+result.primary().label
             +result.secondary().map(type -> " + "+type.label).orElse("")));
