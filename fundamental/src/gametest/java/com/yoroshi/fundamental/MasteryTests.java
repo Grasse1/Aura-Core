@@ -1,0 +1,107 @@
+package com.yoroshi.fundamental;
+
+import com.yoroshi.auracore.api.*;
+import java.util.*;
+import net.minecraft.gametest.framework.*;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraftforge.gametest.*;
+import static com.yoroshi.fundamental.Mastery.*;
+import static com.yoroshi.fundamental.Practice.*;
+
+@GameTestHolder("aurafundamental")
+@PrefixGameTestTemplate(false)
+public class MasteryTests {
+    @GameTest(templateNamespace="minecraft",template="igloo/top")
+    public static void milestones(GameTestHelper h) {
+        var d=new AuraEntityData();
+        initialize(d);
+        var t=stats(d);
+        h.assertTrue(!choose(d,-1,0),"Free point");
+        t.putInt("Practice",300);
+        h.assertTrue(points(t)==15,"Level four");
+        t.putInt("Practice",400);
+        h.assertTrue(points(t)==30,"Level five");
+        t.putInt("Practice",900);
+        h.assertTrue(points(t)==65,"Level ten");
+        h.assertTrue(choose(d,-1,5) && d.getEnergyStorage().getCapacity()==105,"Capacity");
+        for(int i=0;i<64;i++) h.assertTrue(choose(d,-1,i%8),"Rejected point");
+        h.assertTrue(points(t)==0 && !choose(d,-1,4) && !choose(d,-1,8),"Overspend");
+        var p=PrincipleTests.player(h);
+        double old=p.getAttributeValue(Attributes.ATTACK_DAMAGE);
+        apply(p,t,0,false);
+        apply(p,t,0,false);
+        h.assertTrue(Math.abs(p.getAttributeValue(Attributes.ATTACK_DAMAGE)-old-.8)<.001,"Stacked modifiers");
+        h.succeed();
+    }
+
+    @GameTest(templateNamespace="minecraft",template="igloo/top")
+    public static void hiddenTrees(GameTestHelper h) {
+        Set<Integer> sizes=new HashSet<>();
+        for(int n=1;n<=60;n++) {
+            var d=new AuraEntityData();
+            var t=stats(d);
+            seed(t,new UUID(19,n));
+            var client=visible(t);
+            for(int i=0;i<6;i++) {
+                int[] ids=t.getIntArray("Tree"+i);
+                sizes.add(ids.length);
+                h.assertTrue(Arrays.stream(ids).distinct().count()==ids.length,"Duplicate path");
+                h.assertTrue(Arrays.stream(client.getIntArray("Tree"+i)).sum()==0,"Leaked hidden names");
+                h.assertTrue(!choose(d,i,0),"Selected before training");
+            }
+            h.assertTrue(!train(t,2,1) && stage(t,2)==0,"Early sensing");
+        }
+        h.assertTrue(sizes.equals(Set.of(3,4,5,6,7)),"Unexpected sizes");
+        h.succeed();
+    }
+
+    @GameTest(templateNamespace="minecraft",template="igloo/top")
+    public static void identityAndPractice(GameTestHelper h) {
+        var d=new AuraEntityData();
+        initialize(d);
+        var t=stats(d);
+        seed(t,new UUID(1,2));
+        t.putInt("Practice",900);
+        for(int i=0;i<6;i++) {
+            int[] ids=t.getIntArray("Tree"+i);
+            int count=i>=4?8:i>=2?240:60;
+            for(int j=0;j<count;j++) train(t,i,ids[1]);
+            h.assertTrue(t.getInt("Seen"+i)==2 && !choose(d,i,0),"Habit or hidden slot check");
+            for(int j=0;j<45;j++) train(t,i,ids[0]);
+            h.assertTrue(!choose(d,i,-1) && !choose(d,i,7),"Invalid slot");
+            h.assertTrue(choose(d,i,1) && !choose(d,i,0),"Permanent choice bypass");
+        }
+        choose(d,-1,5);
+        var restored=new AuraEntityData();
+        restored.deserializeNBT(d.serializeNBT().copy());
+        seed(stats(restored),UUID.randomUUID());
+        h.assertTrue(d.serializeNBT().equals(restored.serializeNBT()),"Reload changed data");
+        for(int i=0;i<6;i++) h.assertTrue(!choose(restored,i,0),"Reload unlocked sibling");
+        h.succeed();
+    }
+
+    @GameTest(templateNamespace="minecraft",template="igloo/top")
+    public static void trainedFlow(GameTestHelper h) {
+        var p=PrincipleTests.player(h);
+        var d=AuraDataAccess.get(p).orElseThrow(AssertionError::new);
+        var t=stats(d);
+        var state=session(p);
+        act(p,Fundamental.Action.FLOW);
+        t.putIntArray("Tree0",new int[]{1,2,3});
+        for(int i=0;i<=60;i++) {
+            p.tickCount=i*20;
+            p.setPos(p.getX()+2,p.getY(),p.getZ());
+            state.update(p,d);
+        }
+        h.assertTrue(stage(t,0)==3 && choose(d,0,0),"Flow training did not unlock");
+        double armor=p.getAttributeValue(Attributes.ARMOR);
+        p.tickCount+=5;
+        state.update(p,d);
+        h.assertTrue(p.getAttributeValue(Attributes.ARMOR)==armor+4,"No reinforcement");
+        act(p,Fundamental.Action.FLOW);
+        p.tickCount+=5;
+        state.update(p,d);
+        h.assertTrue(p.getAttributeValue(Attributes.ARMOR)==armor,"Armor persisted after flow");
+        h.succeed();
+    }
+}

@@ -19,8 +19,8 @@ import static com.yoroshi.fundamental.Fundamental.*;
 public final class Display {
     private static final Minecraft MC=Minecraft.getInstance();
     private static final List<KeyMapping> keys=new ArrayList<>();
-    private static View view;
-    private static boolean details;
+    static View view;
+
     private static final Map<Integer,Integer> waves=new HashMap<>();
     private static final Map<UUID,Integer> settling=new HashMap<>();
     public static float meditation(net.minecraft.world.entity.LivingEntity player) {
@@ -51,9 +51,9 @@ public final class Display {
         if(view==null || (view.flags()&2)==0) { threat=null; return; }
         var center=p.getBoundingBox().getCenter();
         for(var shot:MC.level.getEntitiesOfClass(net.minecraft.world.entity.projectile.Projectile.class,
-                p.getBoundingBox().inflate(view.senseRank()==1?8:16))) {
+                p.getBoundingBox().inflate(view.mastery().getInt("Path2")==3?26:view.senseRank()==1?8:16))) {
             if(shot.getOwner()==p || !Practice.incoming(shot.position().subtract(center),
-                    shot.getDeltaMovement().subtract(p.getDeltaMovement()))) continue;
+                    shot.getDeltaMovement().subtract(p.getDeltaMovement()).scale(view.mastery().getInt("Path2")==3?1.6:1))) continue;
             threat=shot.position();
             warningUntil=clock+8;
             break;
@@ -64,7 +64,7 @@ public final class Display {
     public static class Bindings {
         @SubscribeEvent
         public static void register(RegisterKeyMappingsEvent e) {
-            String[] names={"Aura flow","Sensing","Concealment","Meditation","Burst","Transfer","Principles"};
+            String[] names={"Aura flow","Sensing","Concealment","Meditation","Burst","Transfer","Aura Mastery"};
             String defaults="GHJMBVK";
             for(int i=0;i<names.length;i++) {
                 var key=new KeyMapping(names[i],InputConstants.Type.KEYSYM,defaults.charAt(i),"Aura Fundamental");
@@ -83,7 +83,7 @@ public final class Display {
     public static void leave(ClientPlayerNetworkEvent.LoggingOut e) {
         view=null;
         threat=null;
-        details=false;
+
         waves.clear();
         settling.clear();
     }
@@ -97,23 +97,23 @@ public final class Display {
         waves.values().removeIf(start -> clock-start>17);
         for(int i=0;i<keys.size();i++) while(keys.get(i).consumeClick()) {
             if(MC.screen!=null) continue;
-            if(i==6) details=!details;
+            if(i==6) { if(view!=null) MC.setScreen(new MasteryScreen()); }
             else NET.sendToServer(Action.values()[i]);
         }
     }
 
     @SubscribeEvent
     public static void hud(RenderGuiOverlayEvent.Post e) {
-        if(!e.getOverlay().id().equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.HOTBAR.id())
+        if(MC.screen instanceof MasteryScreen || !e.getOverlay().id().equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.HOTBAR.id())
                 || MC.options.hideGui || MC.player==null || MC.player.isSpectator() || view==null) return;
         var g=e.getGuiGraphics();
         var data=com.yoroshi.auracore.api.AuraDataAccess.get(MC.player).resolve().orElse(null);
         if(data==null) return;
         var energy=data.getEnergyStorage();
         int flags=view.flags();
-        if(flags==0 && !details && view.cooldown()==0 && energy.getEnergy()==energy.getCapacity()) return;
+        if(flags==0 && view.cooldown()==0 && energy.getEnergy()==energy.getCapacity()) return;
         if((flags&2)!=0 && MC.player.isShiftKeyDown()) focus(g);
-        int height=details ? 112 : 37;
+        int height=37;
         g.fill(7,7,189,height,0xC00B1422);
         g.fill(7,7,9,height,0xFF68F6E1);
         g.drawString(MC.font,"AURA   "+energy.getEnergy()+" / "+energy.getCapacity()
@@ -125,13 +125,6 @@ public final class Display {
         if(flags==8) {
             int span=8+Math.round(5*Meditation.breath(clock));
             g.fill(160-span,31,161+span,33,0xFF89F6DC);
-        }
-        if(details) {
-            String[] lines={"Control  "+view.level()+"    "+view.xp()+" / 100 XP",
-                view.level()<10 ? "Sense + veil at level 10" : "Sense "+view.senseRank()+"   Veil "+view.veilRank(),
-                view.level()<10?"Move with flow to train":"Sneak to focus while sensing", "Stand still to meditate",
-                "Burst   25 aura   /   5 blocks","Transfer   up to 15 aura"};
-            for(int i=0;i<lines.length;i++) g.drawString(MC.font,lines[i],15,42+i*11,i==0?0x70E8EF:0xBFCDDE);
         }
         if((flags&2)==0) return;
         int highest=0;
@@ -168,6 +161,11 @@ public final class Display {
             int size=(int)((5+3*t.pressure()+pulse)*(1.35-0.65*Math.min(1,d.length()/range)));
             int color=powerful?0xE457FF:t.pressure()<0?0x66A4E8:0xBDFF49;
             star(g,x,y,Math.max(2,size),color,powerful);
+            int specialty=view.mastery().getInt("Path2");
+            if(specialty==1 && entity instanceof net.minecraft.world.entity.player.Player && d.length()<20)
+                g.drawCenteredString(MC.font,entity.getName(),x,y+8,0xFBE7C9);
+            if(specialty==7 && d.length()<30)
+                g.drawCenteredString(MC.font,Math.round(entity.distanceTo(MC.player))+" m",x,y+8,0xFBE7C9);
         }
         g.drawCenteredString(MC.font,"^",w/2,h/2-3,0xFFFFFF);
         g.drawCenteredString(MC.font,"AHEAD",w/2,8,0xA7C0D7);

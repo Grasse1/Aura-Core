@@ -13,11 +13,11 @@ import net.minecraftforge.network.simple.SimpleChannel;
 public final class Fundamental {
     static final String ID = "aurafundamental";
     static final SimpleChannel NET = NetworkRegistry.newSimpleChannel(
-        new ResourceLocation(ID,"practice"), () -> "2", "2"::equals, "2"::equals);
+        new ResourceLocation(ID,"practice"), () -> "3", "3"::equals, "3"::equals);
 
     enum Action { FLOW, SENSE, VEIL, REST, BURST, GIVE }
     record Trace(int id, int pressure, boolean burst) {}
-    record View(int level, int xp, int flags, int senseRank, int veilRank, int cooldown, List<Trace> traces, List<UUID> seated) {
+    record View(int level, int xp, int flags, int senseRank, int veilRank, int cooldown, List<Trace> traces, List<UUID> seated, net.minecraft.nbt.CompoundTag mastery) {
         void write(FriendlyByteBuf b) {
             b.writeVarInt(level).writeVarInt(xp).writeByte(flags).writeByte(senseRank)
                 .writeByte(veilRank);
@@ -25,15 +25,28 @@ public final class Fundamental {
             b.writeCollection(traces, (buf,t) ->
                 buf.writeVarInt(t.id).writeByte(t.pressure).writeBoolean(t.burst));
             b.writeCollection(seated, FriendlyByteBuf::writeUUID);
+            b.writeNbt(mastery);
         }
         static View read(FriendlyByteBuf b) {
             return new View(b.readVarInt(), b.readVarInt(), b.readUnsignedByte(), b.readUnsignedByte(),
                 b.readUnsignedByte(), b.readVarInt(),
-                b.readList(buf -> new Trace(buf.readVarInt(), buf.readByte(), buf.readBoolean())), b.readList(FriendlyByteBuf::readUUID));
+                b.readList(buf -> new Trace(buf.readVarInt(), buf.readByte(), buf.readBoolean())), b.readList(FriendlyByteBuf::readUUID), b.readNbt());
         }
     }
 
+    record Choice(int technique,int slot) {}
+
     public Fundamental() {
+        NET.messageBuilder(Choice.class,2,NetworkDirection.PLAY_TO_SERVER)
+            .encoder((v,b) -> b.writeInt(v.technique).writeInt(v.slot))
+            .decoder(b -> new Choice(b.readInt(),b.readInt()))
+            .consumerMainThread((v,c) -> {
+                var player=c.get().getSender();
+                if(player!=null && player.isAlive() && !player.isSpectator())
+                    com.yoroshi.auracore.api.AuraDataAccess.withData(player,d -> {
+                        if(Mastery.choose(d,v.technique,v.slot)) Practice.say(player,"Mastery committed");
+                    });
+            }).add();
         NET.messageBuilder(Action.class,0,NetworkDirection.PLAY_TO_SERVER)
             .encoder((a,b) -> b.writeEnum(a)).decoder(b -> b.readEnum(Action.class))
             .consumerMainThread((a,c) -> Practice.act(c.get().getSender(),a)).add();
