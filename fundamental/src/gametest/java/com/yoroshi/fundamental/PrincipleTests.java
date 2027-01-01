@@ -95,6 +95,26 @@ public class PrincipleTests {
         h.succeed();
     }
     @GameTest(templateNamespace="minecraft",template="igloo/top")
+    public static void techniqueSynergy(GameTestHelper h) {
+        int flow=Practice.toggleFlow(0,false);
+        h.assertTrue((flow&Practice.FLOW)!=0 && (flow&Practice.VEIL)==0,"Basic Flow toggle");
+        int basicVeil=Practice.toggleVeil(flow,false);
+        h.assertTrue((basicVeil&Practice.VEIL)!=0 && (basicVeil&Practice.FLOW)==0,
+            "Basic Concealment must suppress Flow");
+        int advanced=Practice.toggleFlow(0,true);
+        advanced=Practice.toggleVeil(advanced,true);
+        h.assertTrue((advanced&Practice.FLOW)!=0 && (advanced&Practice.VEIL)!=0,
+            "Veiled Flow Principle must allow both techniques");
+        advanced=Practice.toggleFlow(advanced,true);
+        h.assertTrue((advanced&Practice.FLOW)==0 && (advanced&Practice.VEIL)!=0,
+            "Turning Flow off must preserve Concealment");
+        advanced=Practice.toggleFlow(advanced,true);
+        h.assertTrue((advanced&Practice.FLOW)!=0 && (advanced&Practice.VEIL)!=0,
+            "Flow must resume without dropping the veil");
+        h.succeed();
+    }
+
+    @GameTest(templateNamespace="minecraft",template="igloo/top")
     public static void poseTiming(GameTestHelper h) {
         int tick=0;
         for(int i=0;i<12;i++) tick=Meditation.step(tick,true);
