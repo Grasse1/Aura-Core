@@ -9,6 +9,11 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 minecraft {
     mappings channel: 'official', version: '1.20.1'
     runs {
+        gameTestServer {
+            workingDirectory project.file("run-tests")
+            property "forge.enabledGameTestNamespaces", "minecraft"
+            mods { auracore { source sourceSets.main } }
+        }
         client {
             workingDirectory project.file('run')
             mods { auracore { source sourceSets.main } }
@@ -22,3 +27,5 @@ minecraft {
 dependencies { minecraft 'net.minecraftforge:forge:1.20.1-47.2.0' }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 tasks.named('jar').configure { finalizedBy 'reobfJar' }
+
+if (project.hasProperty('coreTests')) sourceSets.main.java.srcDir 'src/gametest/java'

@@ -12,6 +12,7 @@ public final class AuraDataAccess {
     }
 
     public static void withData(LivingEntity entity, java.util.function.Consumer<IAuraData> action) {
-        get(entity).ifPresent(action);
+        get(entity).ifPresent(action::accept);
     }
 }
+

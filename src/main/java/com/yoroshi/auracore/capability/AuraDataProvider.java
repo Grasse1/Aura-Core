@@ -13,7 +13,7 @@ import javax.annotation.Nullable;
 
 public final class AuraDataProvider implements ICapabilitySerializable<CompoundTag> {
     private final AuraEntityData data = new AuraEntityData();
-    private final LazyOptional<IAuraData> optional = LazyOptional.of(() -> data);
+    private LazyOptional<IAuraData> optional = LazyOptional.of(() -> data);
 
     @Override
     public <T> LazyOptional<T> getCapability(@Nonnull net.minecraftforge.common.capabilities.Capability<T> capability,
@@ -23,5 +23,11 @@ public final class AuraDataProvider implements ICapabilitySerializable<CompoundT
 
     @Override public CompoundTag serializeNBT() { return data.serializeNBT(); }
     @Override public void deserializeNBT(CompoundTag tag) { data.deserializeNBT(tag); }
-    public void invalidate() { optional.invalidate(); }
+    public void invalidate() {
+        var old = optional;
+        // Forge can revive the same provider during player cloning.
+        optional = LazyOptional.of(() -> data);
+        old.invalidate();
+    }
 }
+
