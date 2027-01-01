@@ -213,8 +213,11 @@ final class Mastery {
                 read(DAMAGE_CAP),read(SPEED_CAP));
         var bonus=AuraAttributes.calculate(t.getInt("Strength"),t.getInt("Speed"),
                 t.getInt("Endurance"),auraMode,rates);
-        modifier(p,Attributes.ATTACK_DAMAGE,bonus.damage(),true);
-        modifier(p,Attributes.MOVEMENT_SPEED,bonus.speed(),true);
+        // Flow ranks grant a modest baseline reinforcement while Flow is active.
+        double flowDamage=auraMode?0.02*stage(t,0):0;
+        double flowSpeed=auraMode?0.01*stage(t,0):0;
+        modifier(p,Attributes.ATTACK_DAMAGE,bonus.damage()+flowDamage,true);
+        modifier(p,Attributes.MOVEMENT_SPEED,bonus.speed()+flowSpeed,true);
         modifier(p,Attributes.MAX_HEALTH,bonus.health(),true);
         modifier(p,Attributes.ARMOR_TOUGHNESS,bonus.toughness(),true);
         modifier(p,Attributes.ATTACK_DAMAGE,((auraMode && has(t,0,4))?2:0)+((auraMode && has(t,0,7))&&full?3:0),false);
