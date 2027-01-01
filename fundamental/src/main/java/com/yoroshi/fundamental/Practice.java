@@ -268,14 +268,16 @@ public final class Practice {
             int cost=Integer.bitCount(flags & (FLOW|SENSE|VEIL));
             if ((flags&VEIL)!=0 && p.isSprinting()) cost++;
             if (cost>0) {
-                double controlEfficiency=Math.min(.60,Math.max(0,tag.getInt("Control")*.006));
-                savings+=cost*(controlEfficiency+AuraProfile.scan(d).map(AuraProfile::efficiency).orElse(0.0));
-                if((flags&FLOW)!=0) savings+=.08*(stage(tag,0)-1);
-                if((flags&FLOW)!=0 && has(tag,0,3)) savings+=.35;
-                if((flags&SENSE)!=0 && has(tag,2,6)) savings+=.35;
-                if((flags&VEIL)!=0 && has(tag,3,4)) savings+=.35;
-                if((flags&FLOW)!=0 && (flags&VEIL)!=0 && has(tag,3,8)) savings+=.20;
-                if((flags&FLOW)!=0 && has(tag,0,8)) savings+=.20;
+                double efficiency=tag.getInt("Control")*.005
+                    +AuraProfile.scan(d).map(AuraProfile::efficiency).orElse(0.0);
+                if((flags&FLOW)!=0) efficiency+=.04*(stage(tag,0)-1);
+                if((flags&FLOW)!=0 && has(tag,0,3)) efficiency+=.15;
+                if((flags&SENSE)!=0 && has(tag,2,6)) efficiency+=.15;
+                if((flags&VEIL)!=0 && has(tag,3,4)) efficiency+=.15;
+                if((flags&FLOW)!=0 && (flags&VEIL)!=0 && has(tag,3,8)) efficiency+=.10;
+                if((flags&FLOW)!=0 && has(tag,0,8)) efficiency+=.10;
+                // Control and Principles can reduce drain, but never make sustained Aura free.
+                savings+=cost*Math.min(.85,Math.max(0,efficiency));
                 int discount=Math.min(cost,(int)Math.floor(savings));
                 savings-=discount;
                 energy.extract(cost-discount,false);
