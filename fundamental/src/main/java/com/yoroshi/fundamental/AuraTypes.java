@@ -37,8 +37,12 @@ public final class AuraTypes {
     public interface AbilityProvider {
         List<String> unlockedNames(ServerPlayer player,Identity identity);
     }
-    private static final List<AbilityProvider> providers=new CopyOnWriteArrayList<>();
-    public static void registerAbilities(AbilityProvider provider) { providers.add(Objects.requireNonNull(provider)); }
+    private static final CopyOnWriteArrayList<AbilityProvider> providers=new CopyOnWriteArrayList<>();
+    public static void registerAbilities(AbilityProvider provider) { providers.addIfAbsent(Objects.requireNonNull(provider)); }
+
+    public static boolean unregisterAbilities(AbilityProvider provider) {
+        return providers.remove(provider);
+    }
 
     static Identity roll(Random rng,int single,int dual,int special,int hybrid) {
         int draw=rng.nextInt(Math.max(1,single+dual+special+hybrid));
@@ -101,9 +105,19 @@ public final class AuraTypes {
             out.putString("Secondary",identity.secondary.map(type -> type.label).orElse("None"));
             int n=0;
             for(var provider:providers) {
-                for(String name:provider.unlockedNames(player,identity)) {
-                    if(n>=128) return;
-                    if(!name.isBlank()) out.putString("Ability"+n++,name.substring(0,Math.min(96,name.length())));
+                try {
+                    var names=provider.unlockedNames(player,identity);
+                    if(names==null) continue;
+                    for(String name:names) {
+                        if(n>=128) return;
+                        if(name!=null && !name.isBlank())
+                            out.putString("Ability"+n++,name.substring(0,Math.min(96,name.length())));
+                    }
+                } catch(RuntimeException | LinkageError failure) {
+                    // Avoid retrying a broken callback on every player update.
+                    if(unregisterAbilities(provider))
+                        System.getLogger(AuraTypes.class.getName()).log(System.Logger.Level.WARNING,
+                            "Disabled ability provider "+provider.getClass().getName(),failure);
                 }
             }
         });

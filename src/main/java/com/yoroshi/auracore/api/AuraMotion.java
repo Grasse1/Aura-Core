@@ -6,13 +6,36 @@ import java.util.function.DoubleUnaryOperator;
 /** Shared transition for entering or leaving a pose. Load only on first use. */
 public final class AuraMotion {
     private AuraMotion() {}
-    private static final DoubleUnaryOperator CURVE = ModList.get().isLoaded("geckolib")
-            ? Gecko.curve() : t -> t*t*(3-2*t);
+    private static final DoubleUnaryOperator DEFAULT = t -> t*t*(3-2*t);
+    private static volatile DoubleUnaryOperator curve = load();
+
+    private static DoubleUnaryOperator load() {
+        try {
+            var mods = ModList.get();
+            if (mods != null && mods.isLoaded("geckolib")) return Gecko.curve();
+        } catch (RuntimeException | LinkageError failure) {
+            warn(failure);
+        }
+        return DEFAULT;
+    }
+
+    private static void warn(Throwable failure) {
+        System.getLogger(AuraMotion.class.getName()).log(System.Logger.Level.WARNING,
+                "GeckoLib easing unavailable, using built-in animation", failure);
+    }
 
     public static float ease(float progress) {
-        if (progress <= 0) return 0;
+        if (!(progress > 0)) return 0;
         if (progress >= 1) return 1;
-        return (float) CURVE.applyAsDouble(progress);
+        try {
+            double value = curve.applyAsDouble(progress);
+            if (Double.isFinite(value)) return (float)Math.max(0, Math.min(1, value));
+            throw new IllegalStateException("Non-finite easing result");
+        } catch (RuntimeException | LinkageError failure) {
+            curve = DEFAULT;
+            warn(failure);
+            return (float)DEFAULT.applyAsDouble(progress);
+        }
     }
 
     private static final class Gecko {

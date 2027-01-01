@@ -3,7 +3,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '[6.0,6.2)'
 }
 group = 'com.yoroshi.aurafundamental'
-version = '1.5.1'
+version = '1.5.2'
 base { archivesName = 'aurafundamental' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 sourceSets {
@@ -13,6 +13,7 @@ sourceSets {
         compileClasspath += configurations.compileClasspath
     }
     main { compileClasspath += core.output }
+    test { compileClasspath += core.output; runtimeClasspath += core.output }
 }
 minecraft {
     mappings channel: 'official', version: '1.20.1'
