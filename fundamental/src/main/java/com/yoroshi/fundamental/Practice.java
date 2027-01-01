@@ -306,11 +306,13 @@ public final class Practice {
                 && (aware || skill>0 || t instanceof Player));
         targets.sort(Comparator.comparingDouble(t -> p.distanceToSqr(t)));
         var result=new ArrayList<Trace>();
-        if ((flags&FLOW)!=0 || burstTicks>0) result.add(new Trace(p.getId(),0,burstTicks>0,colorOf(p)));
+        double observer=AuraSignal.player(level(tag),(flags&FLOW)!=0);
+        boolean own=(flags&FLOW)!=0 || burstTicks>0;
+        if(own) result.add(new Trace(p.getId(),0,burstTicks>0,colorOf(p),AuraSignal.light(observer)));
         for (var t:targets) {
-            if (result.size()>=48) break;
+
             boolean burst=false;
-            double strength=t.getMaxHealth()/20.0;
+            double strength=AuraSignal.mob(t);
             if (t instanceof ServerPlayer other) {
                 if (other.isInvisibleTo(p)) continue;
                 var state=session(other);
@@ -320,11 +322,17 @@ public final class Practice {
                 if (data==null) continue;
                 var their=stats(data);
                 if (!burst && (state.flags&VEIL)!=0 && hidden(skill+(skill>0 && talent==4?1:0),Math.max(state.veilPower,rank(their,"Veil")))) continue;
-                strength=(1+level(their)/10.0)*((state.flags&FLOW)!=0 ? 1.5 : 1);
+                strength=AuraSignal.player(level(their),(state.flags&FLOW)!=0);
             } else if (!aware && skill==0) continue;
-            double ratio=strength/(1+level(tag)/10.0);
+            double ratio=strength/observer;
             int pressure=ratio>=3 ? 2 : ratio>1.15 ? 1 : ratio<0.65 ? -1 : 0;
-            result.add(new Trace(t.getId(),pressure,burst,colorOf(t)));
+            result.add(new Trace(t.getId(),pressure,burst,colorOf(t),AuraSignal.light(strength)));
+        }
+        if(result.size()>48) {
+            // Strong signatures first, nearest first within each tier. Keep the own trace.
+            result.subList(own?1:0,result.size()).sort(Comparator.comparingInt(
+                (Trace t) -> t.light()>=80?t.light():0).reversed());
+            result.subList(48,result.size()).clear();
         }
         return result;
     }

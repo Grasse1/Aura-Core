@@ -164,9 +164,9 @@ public final class Display {
             int y=h/2-(int)Math.round(front.dot(d)*scale);
             boolean powerful=t.pressure()>0;
             float pulse=(float)Math.sin(clock*(powerful?0.12:0.24)+t.id());
-            int size=(int)((5+3*t.pressure()+pulse)*(1.35-0.65*Math.min(1,d.length()/range)));
+            int size=(int)((3+t.light()*.060+0.45*pulse)*(1.35-0.65*Math.min(1,d.length()/range)));
             int color=powerful?0xE457FF:t.pressure()<0?0x66A4E8:0xBDFF49;
-            star(g,x,y,Math.max(2,size),color,powerful);
+            star(g,x,y,Math.max(2,size),AuraSignal.brighten(color,t.light()),t.light()>=80);
             int specialty=view.mastery().getInt("Path2");
             if(specialty==1 && entity instanceof net.minecraft.world.entity.player.Player && d.length()<20)
                 g.drawCenteredString(MC.font,entity.getName(),x,y+8,0xFBE7C9);
@@ -217,17 +217,18 @@ public final class Display {
             boolean far=delta.lengthSqr()>400;
             float radius=entity.getBbWidth()*0.62f+0.09f;
             float height=entity.getBbHeight();
-            int color=t.rgb();
+            int color=AuraSignal.brighten(t.rgb(),t.light());
+            float glow=t.light()/255f;
             if(!self) {
-                int count=far?3:t.pressure()==2?24:t.pressure()<0?7:15;
+                int count=far?2+t.light()/30:5+t.light()/11;
                 for(int i=0;i<count;i++) {
                     double a=i*2.4+time*0.019+t.id();
                     float phase=(time*0.028f+i*0.618f)%1;
                     float y=phase*height;
-                    float length=height*(far?0.08f:0.33f)*(1-phase);
-                    float width=radius*(far?0.045f:0.16f)*(1-phase);
+                    float length=height*(far?0.08f+glow*.30f:0.26f+glow*.32f)*(1-phase);
+                    float width=radius*(far?0.045f+glow*.25f:0.11f+glow*.22f)*(1-phase);
                     float x=(float)Math.cos(a)*radius, z=(float)Math.sin(a)*radius;
-                    int alpha=(int)((far?62:145)*Math.sin(phase*Math.PI));
+                    int alpha=(int)((far?34+200*glow:65+190*glow)*Math.sin(phase*Math.PI));
                     float bend=(float)Math.sin(a*3+time*0.15)*width;
                     float dx=width*(float)Math.sin(a), dz=width*(float)Math.cos(a);
                     point(out,matrix,x,y,z,color,0);
@@ -235,7 +236,18 @@ public final class Display {
                     point(out,matrix,x+bend,y+length,z,color,0);
                     point(out,matrix,x+dx,y+length*.32f,z-dz,color,alpha);
                 }
-                if(!far) ring(out,matrix,radius,0.025f,0.04f,color,90);
+                if(!far) ring(out,matrix,radius,0.025f,0.04f,color,50+t.light()/2);
+                if(t.light()>=80) {
+                    // A camera-facing corona above the silhouette, even on tiny distant mobs.
+                    pose.pushPose();
+                    pose.translate(0,height+.15f,0);
+                    pose.mulPose(e.getCamera().rotation());
+                    float scale=(float)Math.max(.42,Math.sqrt(delta.lengthSqr())*.018);
+                    float size=scale*(.6f+1.8f*glow)*(1+.05f*(float)Math.sin(time*.12+t.id()));
+                    halo(out,pose.last().pose(),size,color,30+t.light()/2);
+                    halo(out,pose.last().pose(),size*.38f,0xFFFFFF,40+4*t.light()/5);
+                    pose.popPose();
+                }
             }
             if(waves.containsKey(t.id())) {
                 float progress=Math.min(1,(time-waves.get(t.id()))/15);
@@ -244,6 +256,16 @@ public final class Display {
             pose.popPose();
         }
         buffers.endBatch(type);
+    }
+
+    private static void halo(VertexConsumer out,Matrix4f m,float radius,int rgb,int alpha) {
+        for(int i=0;i<16;i++) {
+            double a=i*Math.PI/8,b=(i+1)*Math.PI/8;
+            point(out,m,0,0,0,rgb,alpha);
+            point(out,m,radius*(float)Math.cos(a),radius*(float)Math.sin(a),0,rgb,0);
+            point(out,m,radius*(float)Math.cos(b),radius*(float)Math.sin(b),0,rgb,0);
+            point(out,m,0,0,0,rgb,alpha);
+        }
     }
 
     private static void ring(VertexConsumer out, Matrix4f m,float r,float w,float y,int color,int alpha) {

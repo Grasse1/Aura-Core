@@ -1,8 +1,8 @@
-# Aura Fundamental 1.5.2
+# Aura Fundamental 1.5.3
 
-Install auracore-1.4.1.jar and aurafundamental-1.5.2.jar in the mods folder on each client and server. Use Minecraft 1.20.1, Forge 47.2.0 and Java 17. Start with a fresh test world. Older Aura Powers builds own overlapping controls and progression.
+Install auracore-1.4.1.jar and aurafundamental-1.5.3.jar in the mods folder on each client and server. Use Minecraft 1.20.1, Forge 47.2.0 and Java 17. Start with a fresh test world. Older Aura Powers builds own overlapping controls and progression.
 
-## 1.5.2 upgrade
+## 1.5.3 upgrade
 
 Back up your world. Replace the old Fundamental jar on both sides. Keep one copy of Core 1.4.1. Previously spent Durability and Vitality points are added together under Endurance. Existing path decisions are retained without back charges. They count toward the limit and the next price. Existing players above the new limit keep their choices. The four default purchase prices are 25, 40, 55 and 70 points. Only one permanent choice is allowed per technique.
 
@@ -30,7 +30,7 @@ For addon authors, use com.yoroshi.fundamental.AuraTypes.awakened(serverPlayer) 
 
 ## Meditation animation
 
-Press M on level ground. In third person the player settles into a seated position over 12 ticks and breathes on a four-second cycle. The HUD shows a breathing pulse in first person. Other players within 64 blocks can see the pose. Moving, taking damage or pressing M again ends it. Camera height and collision remain unchanged. All players and the server must use Fundamental 1.5.2 with Core 1.4.1. GeckoLib 4.7.4 is optional for smoother meditation transitions on the client.
+Press M on level ground. In third person the player settles into a seated position over 12 ticks and breathes on a four-second cycle. The HUD shows a breathing pulse in first person. Other players within 64 blocks can see the pose. Moving, taking damage or pressing M again ends it. Camera height and collision remain unchanged. All players and the server must use Fundamental 1.5.3 with Core 1.4.1. GeckoLib 4.7.4 is optional for smoother meditation transitions on the client.
 
 ## First lesson
 
@@ -69,7 +69,7 @@ Install the production jar from fundamental/build/libs alongside Core. The Core 
 
 For a client check, compare signatures at close range and past 20 blocks. Try an approaching arrow and a near miss. With a second player, compare equal and unequal concealment ranks, share energy into a nearly full pool and check that bursting reveals the sender.
 
-## Aura Mastery in 1.5.2
+## Aura Mastery in 1.5.3
 
 Press K to open Attributes, Basics or Principles. Escape cancels a confirmation or closes the menu. Each level after 1 grants 10 points. Multiples of five grant 30 total instead. Existing levels count retroactively. Stamina affects passive recovery and meditation, Control reduces ongoing drain, Output strengthens Burst and Capacity adds five reserve units per point. Strength affects melee damage and mining speed. Speed affects movement. Endurance affects health and armor toughness.
 
@@ -77,7 +77,7 @@ A player's UUID determines their initial set of three to seven paths per techniq
 
 The code treats a successful transfer, a paid burst, recovery during meditation and active movement with sustained techniques as practice. The choices change the base values above. These are first-pass balance settings. No additional library is required.
 
-## Local testing in 1.5.2
+## Local testing in 1.5.3
 
 The single-player host can use these commands with or without cheats, including after opening to LAN. A guest, even an operator, has no access. Dedicated servers have no eligible player. Commands affect only the host and save immediately to the normal progression data. Use a test world.
 
@@ -91,7 +91,13 @@ Neither XP nor level grants technique practice, changes discovered paths or rese
 
 ## Biology compatibility
 
-Use Core 1.4.1 and Fundamental 1.5.2 on both sides. Protocol 5 adds the personal RGB value to each visible trace. Threat colors in focus view remain separate. Moving with Flow, Sensing or Concealment active trains developed aptitude even after level 300. Rerolls keep training and personal color.
+Use Core 1.4.1 and Fundamental 1.5.3 on both sides. Protocol 6 adds brightness and the personal RGB value to each visible trace. Threat colors in focus view remain separate. Moving with Flow, Sensing or Concealment active trains developed aptitude even after level 300. Rerolls keep training and personal color.
 
 ## Addon compatibility
 Register a provider once via AuraTypes.registerAbilities. Remove it with AuraTypes.unregisterAbilities. A callback that throws a runtime or linkage error is logged and removed for the session. Other providers continue to supply ability names. The two meditation rendering hooks are optional if another renderer changes the target methods.
+
+## Sensing in 1.5.3
+
+Glow intensity reflects absolute strength. Focus colors and warnings compare strength with the observer. Mob strength is maximum health divided by 20, with a minimum of 4 for charged creepers. Player strength is 1 + 0.05 × level + 0.001 × level², increased by half during Flow. These are sensing scores only. Damage, health and concealment are unchanged.
+
+Strong auras receive a pulsing white-centered halo and get priority among the 48 available traces. Visibility still requires a tracked living target within sensing range. Test in third person with Flow and compare ordinary and charged creepers at equal distance. Use a second client to check another player's signature.
