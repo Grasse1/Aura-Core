@@ -62,7 +62,10 @@ final class Mastery {
         }
         migrate(t);
         AuraTypes.assign(t);
-        if(t.getBoolean("PaidRanks")) { ensurePrinciples(t); return; }
+        if(t.getBoolean("PaidRanks")) {
+            if(!t.getBoolean("PrinciplesV2")) ensurePrinciples(t);
+            return;
+        }
         boolean legacy=t.contains("Tree0");
         t.putBoolean("Starter",!legacy);
         Random rng=new Random(identity.getMostSignificantBits() ^ Long.rotateLeft(identity.getLeastSignificantBits(),17));
@@ -105,6 +108,7 @@ final class Mastery {
 
     // Add the new eighth Principle without replacing previously discovered or purchased paths.
     private static void ensurePrinciples(CompoundTag t) {
+        if(t.getBoolean("PrinciplesV2")) return;
         for(int i=0;i<TECH.length;i++) {
             int[] old=t.getIntArray("Tree"+i);
             boolean present=Arrays.stream(old).anyMatch(id -> id==8);
@@ -115,6 +119,7 @@ final class Mastery {
             int[] progress=t.getIntArray("Affinity"+i);
             t.putIntArray("Affinity"+i,Arrays.copyOf(progress,expanded.length));
         }
+        t.putBoolean("PrinciplesV2",true);
     }
 
     static int stage(CompoundTag t,int i) { return t.getInt("Rank"+i); }
