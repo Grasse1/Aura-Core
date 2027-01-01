@@ -65,6 +65,24 @@ public final class Practice {
     static int rank(CompoundTag tag,String key) { return stage(tag,key.equals("Sense")?2:3); }
     static int range(int rank) { return rank>=3?125:25*rank; }
     static boolean hidden(int sensing, int veil) { return veil > 0 && veil >= sensing; }
+
+    static int toggleFlow(int flags,boolean veiledFlow) {
+        if((flags&FLOW)==0) {
+            flags|=FLOW;
+            flags&=~REST;
+            if(!veiledFlow) flags&=~VEIL;
+        } else flags&=~FLOW;
+        return flags;
+    }
+
+    static int toggleVeil(int flags,boolean veiledFlow) {
+        if((flags&VEIL)==0) {
+            flags|=VEIL;
+            flags&=~REST;
+            if(!veiledFlow) flags&=~FLOW;
+        } else flags&=~VEIL;
+        return flags;
+    }
     // Linear prediction for a short dodge warning. Ignore shots moving away.
     static boolean incoming(Vec3 offset,Vec3 velocity) {
         double speed=velocity.lengthSqr();
@@ -113,23 +131,13 @@ public final class Practice {
         if (action!=Action.REST && e.getEnergy()==0) { say(p,"Meditate to restore aura"); return; }
         switch(action) {
             case FLOW -> {
-                boolean enabling=(flags&FLOW)==0;
-                if(enabling) {
-                    flags|=FLOW;
-                    flags&=~REST;
-                    if(!has(tag,3,8)) flags&=~VEIL;
-                } else flags&=~FLOW;
+                flags=toggleFlow(flags,has(tag,3,8));
                 say(p,(flags&FLOW)!=0?"Aura Flow active":"Aura Flow released");
             }
             case SENSE -> flags=(flags ^ SENSE) & ~REST;
             case VEIL -> {
-                boolean enabling=(flags&VEIL)==0;
-                if(enabling) {
-                    flags|=VEIL;
-                    flags&=~REST;
-                    // Veiled Flow is a discovered Principle, not a free rank bonus.
-                    if(!has(tag,3,8)) flags&=~FLOW;
-                } else flags&=~VEIL;
+                // Veiled Flow is a discovered Principle, not a free rank bonus.
+                flags=toggleVeil(flags,has(tag,3,8));
                 veilPower=rank(tag,"Veil");
                 say(p,(flags&VEIL)!=0?"Concealment active":"Concealment released");
             }
