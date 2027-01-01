@@ -22,7 +22,7 @@ public final class Practice {
     static final int FLOW=1, SENSE=2, VEIL=4, REST=8;
     private static final Map<Player,Practice> sessions = new WeakHashMap<>();
     private int flags, debounce, burstTicks;
-    private Vec3 last, anchor;
+    private Vec3 last, anchor, meditationLast;
     private View sent;
     private int restTime;
     private double savings;
@@ -142,8 +142,14 @@ public final class Practice {
                 say(p,(flags&VEIL)!=0?"Concealment active":"Concealment released");
             }
             case REST -> {
-                flags=flags==REST ? 0 : REST;
-                anchor=p.position();
+                if(flags==REST) {
+                    flags=0;
+                    meditationLast=null;
+                } else {
+                    flags=REST;
+                    anchor=p.position();
+                    meditationLast=p.position();
+                }
             }
             case BURST -> {
                 int cost=has(tag,4,6)?19:25;
@@ -243,9 +249,22 @@ public final class Practice {
         if (burstTicks>0) burstTicks--;
         Concealment.tick(tag);
         if (tag.getInt("Recovery")>0) tag.putInt("Recovery",tag.getInt("Recovery")-1);
-        double meditationDrift=has(tag,1,8)?2.25:has(tag,1,2)?.49:.04;
-        if (flags==REST && (p.position().distanceToSqr(anchor)>meditationDrift || has(tag,1,8)&&p.isSprinting() || p.hurtTime>0 || p.isPassenger() || p.isSwimming() || p.isSleeping() || p.isFallFlying())) flags=0;
-        if(flags!=REST) restTime=0;
+        if(flags==REST) {
+            if(has(tag,1,8) && meditationLast!=null && !p.isSprinting()
+                    && p.position().distanceToSqr(meditationLast)<=.08) anchor=p.position();
+            double meditationDrift=has(tag,1,2)?.49:.04;
+            boolean interrupted=p.position().distanceToSqr(anchor)>meditationDrift
+                || has(tag,1,8)&&p.isSprinting() || p.hurtTime>0 || p.isPassenger()
+                || p.isSwimming() || p.isSleeping() || p.isFallFlying();
+            meditationLast=p.position();
+            if(interrupted) {
+                flags=0;
+                meditationLast=null;
+            }
+        } else {
+            meditationLast=null;
+            restTime=0;
+        }
         if((flags&VEIL)!=0) {
             boolean still=lastStep!=null && p.position().distanceToSqr(lastStep)<.0001;
             lastStep=p.position();
