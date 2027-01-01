@@ -2,7 +2,7 @@
 
 Install auracore-1.5.0.jar and aurafundamental-1.9.0.jar in the mods folder on each client and server. Use Minecraft 1.20.1, Forge 47.2.0 and Java 17. Start with a fresh test world. Older Aura Powers builds own overlapping controls and progression.
 
-## 1.8.0 upgrade
+## 1.9.0 upgrade
 
 Back up your world. Replace Fundamental on the server and clients. Press N to buy Flow I with five reserved starting points. Activate G and move to earn more points. Existing players retain their previously unlocked ranks and purchased paths.
 
@@ -70,7 +70,7 @@ Install the production jar from fundamental/build/libs alongside Core. The Core 
 
 For a client check, compare signatures at close range and past 20 blocks. Try an approaching arrow and a near miss. With a second player, compare equal and unequal concealment ranks, share energy into a nearly full pool and check that bursting reveals the sender.
 
-## Aura Mastery in 1.8.0
+## Aura Mastery in 1.9.0
 
 Press K for Attributes and Aura Types. Press N for Basics and Principles. Escape cancels a confirmation or closes the menu. Each level after 1 grants 10 points. Multiples of five grant 30 total instead. Existing levels count retroactively. Stamina affects passive recovery and meditation, Control reduces ongoing drain, Output strengthens Burst and Capacity adds five reserve units per point. Strength affects melee damage and mining speed. Speed affects movement. Endurance affects health and armor toughness.
 
@@ -95,7 +95,7 @@ Existing characters receive the eighth hidden Principle slot on migration. Previ
 
 The code treats a successful transfer, a paid burst, recovery during meditation and active movement with sustained techniques as practice. The choices change the base values above. These are first-pass balance settings. No additional library is required.
 
-## Local testing in 1.8.0
+## Local testing in 1.9.0
 
 The single-player host can use these commands with or without cheats, including after opening to LAN. A guest, even an operator, has no access. Dedicated servers have no eligible player. Commands affect only the host and save immediately to the normal progression data. Use a test world.
 
@@ -109,12 +109,12 @@ Neither XP nor level grants technique practice, changes discovered paths or rese
 
 ## Biology compatibility
 
-Use Core 1.5.0 and Fundamental 1.8.0 on both sides. Protocol 9 adds a faint-trace flag to each visible trace. Threat colors in focus view remain separate. Moving with Flow, Sensing or Concealment active trains developed aptitude even after level 300. Rerolls keep training and personal color.
+Use Core 1.5.0 and Fundamental 1.9.0 on both sides. Protocol 9 adds a faint-trace flag to each visible trace. Threat colors in focus view remain separate. Moving with Flow, Sensing or Concealment active trains developed aptitude even after level 300. Rerolls keep training and personal color.
 
 ## Addon compatibility
 Register a provider once via AuraTypes.registerAbilities. Remove it with AuraTypes.unregisterAbilities. A callback that throws a runtime or linkage error is logged and removed for the session. Other providers continue to supply ability names. The two meditation rendering hooks are optional if another renderer changes the target methods.
 
-## Sensing in 1.8.0
+## Sensing in 1.9.0
 
 Glow intensity reflects absolute strength. Focus colors and warnings compare strength with the observer. Mob strength is maximum health divided by 20, with a minimum of 4 for charged creepers. Player strength is 1 + 0.05 × level + 0.001 × level², increased by half during Flow. These are sensing scores only. Damage, health and concealment are unchanged.
 
@@ -126,7 +126,7 @@ Look toward an unobstructed living target within 16 blocks for half a second. Th
 
 Migration prioritizes existing purchased and revealed paths. An old four-slot tree can change size once. Previously earned stages remain available. The global path limit has been retired.
 
-## Concealment in 1.8.0
+## Concealment in 1.9.0
 
 Press J after buying Concealment I at Mastery 10 or above. By default, activating Concealment suppresses Flow. At Concealment rank III, discover and purchase the hidden Veiled Flow Principle to maintain both simultaneously. Activating either technique then preserves the other. The combination consumes energy for both techniques, with Control and efficiency Principles reducing (but never eliminating) the drain. Sensing can remain active. The five segments show current protection. Concealment affects aura detection only: the character remains visible and vanilla mobs can still target them.
 
