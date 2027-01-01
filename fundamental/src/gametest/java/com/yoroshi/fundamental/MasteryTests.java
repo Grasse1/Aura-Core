@@ -104,4 +104,21 @@ public class MasteryTests {
         h.assertTrue(p.getAttributeValue(Attributes.ARMOR)==armor,"Armor persisted after flow");
         h.succeed();
     }
+
+    @GameTest(templateNamespace="minecraft",template="igloo/top")
+    public static void hostTools(GameTestHelper h) {
+        var d=new AuraEntityData();
+        var t=stats(d);
+        h.assertTrue(!HostCommands.host(h.getLevel().getServer().createCommandSourceStack()),"Console allowed");
+        HostCommands.change(d,HostCommands.Operation.XP,125);
+        HostCommands.change(d,HostCommands.Operation.LEVEL,10);
+        h.assertTrue(t.getInt("Practice")==925 && points(t)==65,"Level progress or milestone");
+        h.assertTrue(!HostCommands.change(d,HostCommands.Operation.LEVEL,9),"Demotion");
+        h.assertTrue(!HostCommands.change(d,HostCommands.Operation.XP,-100),"Negative XP");
+        initialize(d);
+        choose(d,-1,5);
+        HostCommands.change(d,HostCommands.Operation.REFILL,0);
+        h.assertTrue(d.getEnergyStorage().getEnergy()==105 && points(t)==64,"Reserve or spending");
+        h.succeed();
+    }
 }

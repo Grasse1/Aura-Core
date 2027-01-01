@@ -1,0 +1,88 @@
+package com.yoroshi.fundamental;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.yoroshi.auracore.api.AuraDataAccess;
+import com.yoroshi.auracore.api.IAuraData;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+@Mod.EventBusSubscriber(modid=Fundamental.ID)
+public final class HostCommands {
+    enum Operation { XP, LEVEL, REFILL }
+
+    @SubscribeEvent
+    public static void register(RegisterCommandsEvent event) {
+        install(event.getDispatcher());
+    }
+
+    static void install(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(Commands.literal("aura").requires(HostCommands::host)
+            .then(Commands.literal("xp")
+                .then(Commands.argument("amount",IntegerArgumentType.integer(1,100000))
+                    .executes(c -> run(c.getSource(),Operation.XP,IntegerArgumentType.getInteger(c,"amount")))))
+            .then(Commands.literal("level")
+                .then(Commands.argument("target",IntegerArgumentType.integer(1,10000))
+                    .executes(c -> run(c.getSource(),Operation.LEVEL,IntegerArgumentType.getInteger(c,"target")))))
+            .then(Commands.literal("refill").executes(c -> run(c.getSource(),Operation.REFILL,0))));
+    }
+
+    static boolean host(CommandSourceStack source) {
+        var server=source.getServer();
+        if(server==null || server.isDedicatedServer() || !(source.getEntity() instanceof ServerPlayer p)
+                || p.connection==null) return false;
+        // In 1.20.1 withSource returns this only for the original sender.
+        // /execute as replaces the entity but retains the original sender.
+        if(source.withSource(p)!=source || server.getConnection()==null) return false;
+        var connections=server.getConnection().getConnections();
+        synchronized(connections) {
+            for(var connection:connections) {
+                if(connection.isMemoryConnection() && connection.getPacketListener()==p.connection) return true;
+            }
+        }
+        return false;
+    }
+
+    private static int run(CommandSourceStack source,Operation op,int value) {
+        if(!host(source)) return 0;
+        var player=(ServerPlayer)source.getEntity();
+        var data=AuraDataAccess.get(player).resolve().orElse(null);
+        if(data==null || !player.isAlive()) return 0;
+        if(!change(data,op,value)) {
+            source.sendFailure(Component.literal("Choose a higher Mastery level or a smaller XP amount."));
+            return 0;
+        }
+        var tag=Practice.stats(data);
+        var energy=data.getEnergyStorage();
+        player.sendSystemMessage(Component.literal(op==Operation.REFILL
+            ? "Aura "+energy.getEnergy()+" / "+energy.getCapacity()
+            : "Mastery "+Practice.level(tag)+"  •  "+tag.getInt("Practice")%100
+                +" / 100 XP  •  "+Mastery.points(tag)+" available points"));
+        return 1;
+    }
+
+    static boolean change(IAuraData data,Operation op,int value) {
+        if(op==Operation.REFILL) {
+            Practice.initialize(data);
+            var e=data.getEnergyStorage();
+            e.receive(e.getCapacity()-e.getEnergy(),false);
+            return true;
+        }
+        var tag=Practice.stats(data);
+        int current=tag.getInt("Practice");
+        if(value<1) return false;
+        if(op==Operation.LEVEL) {
+            if(value>10000 || value<=Practice.level(tag)) return false;
+            tag.putInt("Practice",(value-1)*100+current%100);
+        } else {
+            if(value>100000 || current>Integer.MAX_VALUE-value) return false;
+            tag.putInt("Practice",current+value);
+        }
+        return true;
+    }
+}
