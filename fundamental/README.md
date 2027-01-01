@@ -1,10 +1,10 @@
 # Aura Fundamental 1.2.0
 
-Install auracore-1.0.0.jar and aurafundamental-1.2.0.jar in the mods folder on each client and server. Use Minecraft 1.20.1, Forge 47.2.0 and Java 17. Start with a fresh test world. Older Aura Powers builds own overlapping controls and progression.
+Install auracore-1.1.0.jar and aurafundamental-1.2.0.jar in the mods folder on each client and server. Use Minecraft 1.20.1, Forge 47.2.0 and Java 17. Start with a fresh test world. Older Aura Powers builds own overlapping controls and progression.
 
 ## 1.2.0 upgrade
 
-Back up your world. Replace the old Fundamental jar on both sides. Keep one copy of Core 1.0.0. Previously spent Durability and Vitality points are added together under Endurance. Existing path decisions are retained without back charges. They count toward the limit and the next price. Existing players above the new limit keep their choices. The four default purchase prices are 25, 40, 55 and 70 points. Only one permanent choice is allowed per technique.
+Back up your world. Replace the old Fundamental jar on both sides. Keep one copy of Core 1.1.0. Previously spent Durability and Vitality points are added together under Endurance. Existing path decisions are retained without back charges. They count toward the limit and the next price. Existing players above the new limit keep their choices. The four default purchase prices are 25, 40, 55 and 70 points. Only one permanent choice is allowed per technique.
 
 Each Strength point adds 0.1% melee damage and 0.02% mining speed. Speed adds 0.2% movement speed. Endurance adds 0.1% max health and 2% armor toughness per point. Percentages scale linearly with allocated points and respect vanilla attribute caps. Zero initial armor toughness stays zero.
 
@@ -18,7 +18,7 @@ For addon authors, use com.yoroshi.fundamental.AuraTypes.awakened(serverPlayer) 
 
 ## Meditation animation
 
-Press M on level ground. In third person the player settles into a seated position over 12 ticks and breathes on a four-second cycle. The HUD shows a breathing pulse in first person. Other players within 64 blocks can see the pose. Moving, taking damage or pressing M again ends it. Camera height and collision remain unchanged. All players and the server must use Fundamental 1.2.0 due to the new mastery packet format. Core stays at 1.0.0.
+Press M on level ground. In third person the player settles into a seated position over 12 ticks and breathes on a four-second cycle. The HUD shows a breathing pulse in first person. Other players within 64 blocks can see the pose. Moving, taking damage or pressing M again ends it. Camera height and collision remain unchanged. All players and the server must use Fundamental 1.2.0 due to the new mastery packet format. Core 1.1.0 adds the fixed-width HP gauge.
 
 ## First lesson
 
