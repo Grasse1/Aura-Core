@@ -112,10 +112,24 @@ public final class Practice {
         if(stage(tag,technique)==0) { say(p,"Unlock "+TECH[technique]+" I in Technique Paths"); return; }
         if (action!=Action.REST && e.getEnergy()==0) { say(p,"Meditate to restore aura"); return; }
         switch(action) {
-            case FLOW -> flags=(flags ^ FLOW) & ~(REST|VEIL);
+            case FLOW -> {
+                boolean enabling=(flags&FLOW)==0;
+                if(enabling) {
+                    flags|=FLOW;
+                    flags&=~REST;
+                    if(!has(tag,3,8)) flags&=~VEIL;
+                } else flags&=~FLOW;
+                say(p,(flags&FLOW)!=0?"Aura Flow active":"Aura Flow released");
+            }
             case SENSE -> flags=(flags ^ SENSE) & ~REST;
             case VEIL -> {
-                flags=(flags ^ VEIL) & ~(FLOW|REST);
+                boolean enabling=(flags&VEIL)==0;
+                if(enabling) {
+                    flags|=VEIL;
+                    flags&=~REST;
+                    // Veiled Flow is a discovered Principle, not a free rank bonus.
+                    if(!has(tag,3,8)) flags&=~FLOW;
+                } else flags&=~VEIL;
                 veilPower=rank(tag,"Veil");
                 say(p,(flags&VEIL)!=0?"Concealment active":"Concealment released");
             }
@@ -125,7 +139,7 @@ public final class Practice {
             }
             case BURST -> {
                 int cost=has(tag,4,6)?19:25;
-                int radius=has(tag,4,1)?7:5;
+                int radius=(has(tag,4,1)?7:5)+(has(tag,4,8)?2:0);
                 if (tag.getInt("Recovery")>0 || e.getEnergy()<cost) {
                     say(p,"Burst needs "+cost+" aura and full recovery"); return;
                 }
@@ -151,7 +165,7 @@ public final class Practice {
                 }
             }
             case GIVE -> {
-                int reach=has(tag,5,4)?10:5;
+                int reach=(has(tag,5,4)?10:5)+(has(tag,5,8)?5:0);
                 var target=p.level().getEntitiesOfClass(ServerPlayer.class,p.getBoundingBox().inflate(reach),
                     t -> t!=p && t.isAlive() && !t.isSpectator() && p.distanceToSqr(t)<=reach*reach
                         && p.hasLineOfSight(t) && p.getLookAngle().dot(t.getEyePosition()
@@ -221,7 +235,8 @@ public final class Practice {
         if (burstTicks>0) burstTicks--;
         Concealment.tick(tag);
         if (tag.getInt("Recovery")>0) tag.putInt("Recovery",tag.getInt("Recovery")-1);
-        if (flags==REST && (p.position().distanceToSqr(anchor)>(has(tag,1,2)?.49:.04) || p.hurtTime>0 || p.isPassenger() || p.isSwimming() || p.isSleeping() || p.isFallFlying())) flags=0;
+        double meditationDrift=has(tag,1,8)?2.25:has(tag,1,2)?.49:.04;
+        if (flags==REST && (p.position().distanceToSqr(anchor)>meditationDrift || has(tag,1,8)&&p.isSprinting() || p.hurtTime>0 || p.isPassenger() || p.isSwimming() || p.isSleeping() || p.isFallFlying())) flags=0;
         if(flags!=REST) restTime=0;
         if((flags&VEIL)!=0) {
             boolean still=lastStep!=null && p.position().distanceToSqr(lastStep)<.0001;
@@ -245,14 +260,16 @@ public final class Practice {
             int cost=Integer.bitCount(flags & (FLOW|SENSE|VEIL));
             if ((flags&VEIL)!=0 && p.isSprinting()) cost++;
             if (cost>0) {
-                savings+=cost*AuraProfile.scan(d).map(AuraProfile::efficiency).orElse(0.0);
+                double controlEfficiency=Math.min(.60,Math.max(0,tag.getInt("Control")*.006));
+                savings+=cost*(controlEfficiency+AuraProfile.scan(d).map(AuraProfile::efficiency).orElse(0.0));
                 if((flags&FLOW)!=0) savings+=.08*(stage(tag,0)-1);
-                savings+=cost*.45*Math.tanh(tag.getInt("Control")*.03);
                 if((flags&FLOW)!=0 && has(tag,0,3)) savings+=.35;
                 if((flags&SENSE)!=0 && has(tag,2,6)) savings+=.35;
                 if((flags&VEIL)!=0 && has(tag,3,4)) savings+=.35;
-                int discount=Math.min(cost,(int)savings);
-                savings-=Math.floor(savings);
+                if((flags&FLOW)!=0 && (flags&VEIL)!=0 && has(tag,3,8)) savings+=.20;
+                if((flags&FLOW)!=0 && has(tag,0,8)) savings+=.20;
+                int discount=Math.min(cost,(int)Math.floor(savings));
+                savings-=discount;
                 energy.extract(cost-discount,false);
                 if (energy.getEnergy()==0) { flags=0; say(p,"Aura exhausted"); }
             } else {
@@ -362,6 +379,7 @@ public final class Practice {
         boolean aware=flags==REST && has(tag,1,3);
         int radius=Math.max(20,range(skill));
         if(skill>0 && (has(tag,2,2) || has(tag,2,5) && stationary)) radius=radius+(has(tag,2,2)?15:0)+(has(tag,2,5)&&stationary?25:0);
+        if(skill>0 && has(tag,2,8)) radius+=20;
         final int limit=radius*radius;
         var targets=p.level().getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(radius),
             t -> t!=p && t.isAlive() && !t.isSpectator() && p.distanceToSqr(t)<=limit
