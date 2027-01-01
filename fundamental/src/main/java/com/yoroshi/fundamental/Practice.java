@@ -127,7 +127,7 @@ public final class Practice {
         if (debounce>0) debounce--;
         if (burstTicks>0) burstTicks--;
         if (tag.getInt("Recovery")>0) tag.putInt("Recovery",tag.getInt("Recovery")-1);
-        if (flags==REST && (p.position().distanceToSqr(anchor)>0.04 || p.hurtTime>0)) flags=0;
+        if (flags==REST && (p.position().distanceToSqr(anchor)>0.04 || p.hurtTime>0 || p.isPassenger() || p.isSwimming() || p.isSleeping() || p.isFallFlying())) flags=0;
         if (p.tickCount%20==0) {
             boolean moving=last!=null && last.distanceToSqr(p.position())>1 && !p.isPassenger();
             last=p.position();
@@ -147,11 +147,19 @@ public final class Practice {
         }
         if (p.tickCount%5!=0 || p instanceof FakePlayer) return;
         var view=new View(level(tag),tag.getInt("Practice")%100,flags,rank(tag,"Sense"),
-            rank(tag,"Veil"),(tag.getInt("Recovery")+19)/20,scan(p,tag));
+            rank(tag,"Veil"),(tag.getInt("Recovery")+19)/20,scan(p,tag),seatedNear(p));
         if (!view.equals(sent)) {
             NET.send(PacketDistributor.PLAYER.with(() -> p),view);
             sent=view;
         }
+    }
+
+    static List<UUID> seatedNear(ServerPlayer viewer) {
+        return viewer.serverLevel().players().stream()
+            .filter(other -> other!=viewer && viewer.distanceToSqr(other)<=64*64
+                && other.isAlive() && !other.isSpectator() && !other.isInvisibleTo(viewer)
+                && session(other).flags==REST)
+            .map(Player::getUUID).toList();
     }
 
     List<Trace> scan(ServerPlayer p,CompoundTag tag) {

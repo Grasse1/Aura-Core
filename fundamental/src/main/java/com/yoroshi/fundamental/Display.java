@@ -22,6 +22,22 @@ public final class Display {
     private static View view;
     private static boolean details;
     private static final Map<Integer,Integer> waves=new HashMap<>();
+    private static final Map<UUID,Integer> settling=new HashMap<>();
+    public static float meditation(net.minecraft.world.entity.LivingEntity player) {
+        return Meditation.weight(settling.getOrDefault(player.getUUID(),0));
+    }
+
+    private static void settle() {
+        Set<UUID> active=new HashSet<>();
+        if(view!=null) {
+            active.addAll(view.seated());
+            if((view.flags()&8)!=0 && MC.player.isAlive()) active.add(MC.player.getUUID());
+        }
+        for(UUID id:active) settling.putIfAbsent(id,0);
+        settling.replaceAll((id,t) -> Meditation.step(t,active.contains(id)));
+        settling.values().removeIf(t -> t<=0);
+
+    }
     private static int clock, warningUntil;
     private static Vec3 threat;
     private static String bearing(Vec3 pos) {
@@ -69,12 +85,14 @@ public final class Display {
         threat=null;
         details=false;
         waves.clear();
+        settling.clear();
     }
 
     @SubscribeEvent
     public static void input(TickEvent.ClientTickEvent e) {
         if(e.phase!=TickEvent.Phase.END || MC.player==null || MC.isPaused()) return;
         clock++;
+        settle();
         checkShots();
         waves.values().removeIf(start -> clock-start>17);
         for(int i=0;i<keys.size();i++) while(keys.get(i).consumeClick()) {
@@ -104,6 +122,10 @@ public final class Display {
         g.fill(15,23,15+(int)(165L*energy.getEnergy()/Math.max(1,energy.getCapacity())),25,0xFF65EADA);
         String mode=flags==8 ? "Meditating" : (flags&4)!=0 ? "Concealed" : (flags&1)!=0 ? "Flow" : "Resting";
         g.drawString(MC.font,mode+((flags&2)!=0 ? "   /   Sensing" : ""),15,27,0xDBECFF);
+        if(flags==8) {
+            int span=8+Math.round(5*Meditation.breath(clock));
+            g.fill(160-span,31,161+span,33,0xFF89F6DC);
+        }
         if(details) {
             String[] lines={"Control  "+view.level()+"    "+view.xp()+" / 100 XP",
                 view.level()<10 ? "Sense + veil at level 10" : "Sense "+view.senseRank()+"   Veil "+view.veilRank(),

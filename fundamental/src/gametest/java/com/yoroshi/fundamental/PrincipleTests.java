@@ -91,10 +91,20 @@ public class PrincipleTests {
         h.succeed();
     }
     @GameTest(templateNamespace="minecraft",template="igloo/top")
+    public static void poseTiming(GameTestHelper h) {
+        int tick=0;
+        for(int i=0;i<12;i++) tick=Meditation.step(tick,true);
+        h.assertTrue(Meditation.weight(tick)==1 && Meditation.step(tick,true)==tick,"Pose drift");
+        h.assertTrue(Meditation.breath(20)==1 && Meditation.breath(60)==-1,"Breath cycle");
+        for(int i=0;i<15;i++) tick=Meditation.step(tick,false);
+        h.assertTrue(Meditation.weight(tick)==0,"Stuck seated");
+        h.succeed();
+    }
+    @GameTest(templateNamespace="minecraft",template="igloo/top")
     public static void sync(GameTestHelper h) {
         var buf=new FriendlyByteBuf(Unpooled.buffer());
         try {
-            var v=new View(13,90,3,4,1,5,List.of(new Trace(404,-1,false),new Trace(10,2,true)));
+            var v=new View(13,90,3,4,1,5,List.of(new Trace(404,-1,false),new Trace(10,2,true)),List.of(UUID.randomUUID()));
             v.write(buf);
             h.assertTrue(v.equals(View.read(buf)) && !buf.isReadable(),"Packet mismatch");
         } finally { buf.release(); }

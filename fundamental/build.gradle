@@ -3,7 +3,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '[6.0,6.2)'
 }
 group = 'com.yoroshi.aurafundamental'
-version = '1.0.0'
+version = '1.0.1'
 base { archivesName = 'aurafundamental' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 sourceSets {
@@ -26,6 +26,7 @@ minecraft {
             }
         }
         client {
+            args '--mixin', 'aurafundamental.mixins.json'
             workingDirectory project.file('run')
             mods {
                 aurafundamental { source sourceSets.main }
@@ -46,3 +47,4 @@ tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 tasks.named('jar').configure { finalizedBy 'reobfJar' }
 
 if (project.hasProperty('fundamentalTests')) sourceSets.main.java.srcDir 'src/gametest/java'
+tasks.named('jar').configure { manifest.attributes('MixinConfigs': 'aurafundamental.mixins.json') }

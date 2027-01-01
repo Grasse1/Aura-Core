@@ -1,6 +1,10 @@
-# Aura Fundamental 1.0.0
+# Aura Fundamental 1.0.1
 
-Install auracore-1.0.0.jar and aurafundamental-1.0.0.jar in the mods folder on each client and server. Use Minecraft 1.20.1, Forge 47.2.0 and Java 17. Start with a fresh test world. Older Aura Powers builds own overlapping controls and progression.
+Install auracore-1.0.0.jar and aurafundamental-1.0.1.jar in the mods folder on each client and server. Use Minecraft 1.20.1, Forge 47.2.0 and Java 17. Start with a fresh test world. Older Aura Powers builds own overlapping controls and progression.
+
+## Meditation animation
+
+Press M on level ground. In third person the player settles into a seated position over 12 ticks and breathes on a four-second cycle. The HUD shows a breathing pulse in first person. Other players within 64 blocks can see the pose. Moving, taking damage or pressing M again ends it. Camera height and collision remain unchanged. All players and the server must use Fundamental 1.0.1 due to the new pose packet format. Core stays at 1.0.0.
 
 ## First lesson
 
