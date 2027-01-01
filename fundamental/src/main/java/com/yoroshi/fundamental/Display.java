@@ -51,7 +51,7 @@ public final class Display {
         if(view==null || (view.flags()&2)==0) { threat=null; return; }
         var center=p.getBoundingBox().getCenter();
         for(var shot:MC.level.getEntitiesOfClass(net.minecraft.world.entity.projectile.Projectile.class,
-                p.getBoundingBox().inflate(Mastery.has(view.mastery(),2,3)?26:view.senseRank()==1?8:16))) {
+                p.getBoundingBox().inflate(Mastery.has(view.mastery(),2,8)?34:Mastery.has(view.mastery(),2,3)?26:view.senseRank()==1?8:16))) {
             if(shot.getOwner()==p || !Practice.incoming(shot.position().subtract(center),
                     shot.getDeltaMovement().subtract(p.getDeltaMovement()).scale(Mastery.has(view.mastery(),2,3)?1.6:1))) continue;
             threat=shot.position();
@@ -126,8 +126,17 @@ public final class Display {
             +(view.cooldown()>0 ? "    Burst "+view.cooldown()+"s" : ""),15,12,0xB9FFF9);
         g.fill(15,23,180,25,0xFF234253);
         g.fill(15,23,15+(int)(165L*energy.getEnergy()/Math.max(1,energy.getCapacity())),25,0xFF65EADA);
-        String mode=flags==8 ? "Meditating" : (flags&4)!=0 ? "Concealment" : (flags&1)!=0 ? "Flow" : "Resting";
-        g.drawString(MC.font,mode+((flags&2)!=0 ? "   /   Sense "+"I".repeat(view.senseRank()) : ""),15,27,0xDBECFF);
+        String mode;
+        if(flags==8) mode="Meditating";
+        else if(flags==0) mode="Resting";
+        else {
+            var active=new ArrayList<String>();
+            if((flags&1)!=0) active.add("Flow");
+            if((flags&2)!=0) active.add("Sense "+"I".repeat(view.senseRank()));
+            if((flags&4)!=0) active.add("Concealment");
+            mode=String.join(" + ",active);
+        }
+        g.drawString(MC.font,mode,15,27,0xDBECFF);
         if((flags&4)!=0) {
             int power=view.mastery().getInt("VeilPower");
             int left=view.mastery().getInt("ExposedSeconds");
@@ -165,7 +174,7 @@ public final class Display {
         int w=g.guiWidth(), h=g.guiHeight();
         g.fill(0,0,w,h,0xEA010107);
         Vec3 front=Vec3.directionFromRotation(0,MC.player.getYRot());
-        double range=Practice.range(view.senseRank());
+        double range=Practice.range(view.senseRank())+(Mastery.has(view.mastery(),2,8)?20:0);
         for(var t:view.traces()) {
             var entity=MC.level.getEntity(t.id());
             if(entity==null || entity==MC.player || !entity.isAlive()) continue;
