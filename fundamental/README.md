@@ -82,8 +82,8 @@ The six Basics now have clearer rank progression and new cross-technique Princip
 
 | Basic | Rank progression | New eighth Principle |
 | --- | --- | --- |
-| Flow | Each rank adds reinforcement while Flow is active. | Adaptive Circulation improves efficiency when sustaining techniques. |
-| Meditation | Each rank increases recovery. | Moving Meditation tolerates slow walking but ends on sprinting. |
+| Flow | Each rank adds reinforcement while Flow is active. | Adaptive Flow improves efficiency when sustaining techniques. |
+| Meditation | Each rank increases recovery. | Mobile Meditation tolerates slow walking but ends on sprinting. |
 | Sensing | Ranks expand sensing range. | Threat Mapping extends detection and projectile-warning range. |
 | Concealment | Ranks increase veil strength. | Veiled Flow permits simultaneous Flow and Concealment. |
 | Burst | Ranks improve shockwave force. | Aftershock expands the release radius. |
