@@ -1,6 +1,6 @@
-# Aura Fundamental 1.8.0
+# Aura Fundamental 1.9.0
 
-Install auracore-1.5.0.jar and aurafundamental-1.8.0.jar in the mods folder on each client and server. Use Minecraft 1.20.1, Forge 47.2.0 and Java 17. Start with a fresh test world. Older Aura Powers builds own overlapping controls and progression.
+Install auracore-1.5.0.jar and aurafundamental-1.9.0.jar in the mods folder on each client and server. Use Minecraft 1.20.1, Forge 47.2.0 and Java 17. Start with a fresh test world. Older Aura Powers builds own overlapping controls and progression.
 
 ## 1.8.0 upgrade
 
@@ -30,7 +30,7 @@ For addon authors, use com.yoroshi.fundamental.AuraTypes.awakened(serverPlayer) 
 
 ## Meditation animation
 
-Press M on level ground. In third person the player settles into a seated position over 12 ticks and breathes on a four-second cycle. The HUD shows a breathing pulse in first person. Other players within 64 blocks can see the pose. Moving, taking damage or pressing M again ends it. Camera height and collision remain unchanged. All players and the server must use Fundamental 1.8.0 with Core 1.5.0. GeckoLib 4.7.4 is optional for smoother meditation transitions on the client.
+Press M on level ground. In third person the player settles into a seated position over 12 ticks and breathes on a four-second cycle. The HUD shows a breathing pulse in first person. Other players within 64 blocks can see the pose. Moving, taking damage or pressing M again ends it. Camera height and collision remain unchanged. All players and the server must use Fundamental 1.9.0 with Core 1.5.0. GeckoLib 4.7.4 is optional for smoother meditation transitions on the client.
 
 ## First lesson
 
@@ -74,7 +74,24 @@ For a client check, compare signatures at close range and past 20 blocks. Try an
 
 Press K for Attributes and Aura Types. Press N for Basics and Principles. Escape cancels a confirmation or closes the menu. Each level after 1 grants 10 points. Multiples of five grant 30 total instead. Existing levels count retroactively. Stamina affects passive recovery and meditation, Control reduces ongoing drain, Output strengthens Burst and Capacity adds five reserve units per point. Strength affects melee damage and mining speed. Speed affects movement. Endurance affects health and armor toughness.
 
-Each technique has 3–7 randomized paths. Purchase I, II and III for 5, 10 and 15 attribute points. At III, practice reveals hidden options. Permanent purchases cost 25, 40, 55 and 70 points per technique. Three or four options allow two purchases, five or six allow three, and seven or more allow four. All purchased effects apply together.
+Each technique has 3–7 randomized paths, plus a new eighth Principle added without replacing existing discoveries. Purchase I, II and III for 5, 10 and 15 attribute points. At III, practice reveals hidden options. Permanent purchases cost 25, 40, 55 and 70 points per technique. Three or four options allow two purchases, five or six allow three, and seven or more allow four. All purchased effects apply together.
+
+## Technique rework in 1.9.0
+
+The six Basics now have clearer rank progression and new cross-technique Principles:
+
+| Basic | Rank progression | New eighth Principle |
+| --- | --- | --- |
+| Flow | Each rank adds reinforcement while Flow is active. | Adaptive Circulation improves efficiency when sustaining techniques. |
+| Meditation | Each rank increases recovery. | Moving Meditation tolerates slow walking but ends on sprinting. |
+| Sensing | Ranks expand sensing range. | Threat Mapping extends detection and projectile-warning range. |
+| Concealment | Ranks increase veil strength. | Veiled Flow permits simultaneous Flow and Concealment. |
+| Burst | Ranks improve shockwave force. | Aftershock expands the release radius. |
+| Transfer | Ranks increase transfer amount. | Long Tether extends transfer reach. |
+
+Control now contributes directly to sustained-technique efficiency. Its contribution combines with Aura aptitude and purchased Principles, with a hard upper bound on the drain reduction. Fractional savings carry forward correctly, and sustained techniques can never become completely free. The HUD lists all simultaneously active techniques instead of hiding Flow when Concealment is also active.
+
+Existing characters receive the eighth hidden Principle slot on migration. Previously discovered paths and purchased paths are preserved. The new slot is hidden until discovered through normal technique practice.
 
 The code treats a successful transfer, a paid burst, recovery during meditation and active movement with sustained techniques as practice. The choices change the base values above. These are first-pass balance settings. No additional library is required.
 
@@ -111,9 +128,10 @@ Migration prioritizes existing purchased and revealed paths. An old four-slot tr
 
 ## Concealment in 1.8.0
 
-Press J after buying Concealment I at Mastery 10 or above. Flow switches off. Sensing can remain active. The five segments show current protection. This technique affects aura detection only. The character remains visible and vanilla mobs can still target them.
+Press J after buying Concealment I at Mastery 10 or above. By default, activating Concealment suppresses Flow. At Concealment rank III, discover and purchase the hidden Veiled Flow Principle to maintain both simultaneously. Activating either technique then preserves the other. The combination consumes energy for both techniques, with Control and efficiency Principles reducing (but never eliminating) the drain. Sensing can remain active. The five segments show current protection. Concealment affects aura detection only: the character remains visible and vanilla mobs can still target them.
 
-* Ranks I, II and III provide 1, 2 and 3 protection. Crouching adds one. Sprinting costs an additional aura per second before discounts and lowers protection by one. Up to two conditional path bonuses stack. Low Profile reduces drain separately.
+* Ranks I, II and III provide 1, 2 and 3 base protection. Crouching adds one. Sprinting costs an additional aura per second before discounts and lowers protection by one. Up to two conditional path bonuses stack. Low Profile reduces drain separately.
+* Veiled Flow is an eighth discoverable Principle. It allows Flow and Concealment to remain active together. It does not grant extra protection, and the two techniques continue to drain Aura separately.
 * A stronger sensor sees a muted trace within eight blocks per excess sensing rank. It carries no personal color, threat reading or familiar name. The client still uses a tracked entity ID to position it. This is gameplay concealment, not a privacy guarantee against modified clients.
 * Dealing damage or releasing Burst exposes your signature for three seconds. Receiving damage exposes it for 1.5 seconds. A successful transfer exposes it for one second. The longest remaining timer wins. Toggling J cannot clear it. Burst drops the veil, so activate J again to resume concealment.
 * At rank III, crouching in place while concealed can reveal hidden paths. It does not award idle Mastery XP. Exposed players earn no concealment practice.
