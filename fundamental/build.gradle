@@ -3,7 +3,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '[6.0,6.2)'
 }
 group = 'com.yoroshi.aurafundamental'
-version = '1.2.0'
+version = '1.3.0'
 base { archivesName = 'aurafundamental' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 sourceSets {

@@ -133,6 +133,7 @@ final class MasteryScreen extends Screen {
             }
         } else if(tab==0) {
             text(g,10,56,"Select an attribute to review its effect.",TEXT);
+            text(g,10,187,state.getString("BaseCaps"),TEXT);
             text(g,10,204,"Spent points cannot be reset.",GOLD);
         } else {
             text(g,9,53,"Technique",TEXT);

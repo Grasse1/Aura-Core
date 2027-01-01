@@ -47,10 +47,10 @@ public final class HealthHud {
             g.fill(x+1,y+1,x+1+fill,y+11,red);
             g.fill(x+1,y+1,x+1+fill,y+2,shine);
         }
-        String capacity=HealthGauge.capacity(max);
+        String health=HealthGauge.label(player.getHealth(),max);
         String shield=HealthGauge.shield(player.getAbsorptionAmount());
         int available=75;
-        int label=font.width(capacity), bonus=font.width(shield);
+        int label=font.width(health), bonus=font.width(shield);
         int left=x+3;
         if(label+bonus+font.width("HP")+5<=available) {
             g.drawString(font,"HP",left,y+2,0xFFFFFFFF);
@@ -62,6 +62,6 @@ public final class HealthHud {
             g.drawString(font,shield,x+78-font.width(shield),y+2,0xFFFFDA72);
         }
         int right=x+78-(shield.isEmpty()?0:font.width(shield)+2);
-        g.drawString(font,capacity,left+Math.max(0,(right-left-label)/2),y+2,0xFFFFFFFF);
+        g.drawString(font,health,left+Math.max(0,(right-left-label)/2),y+2,0xFFFFFFFF);
     }
 }

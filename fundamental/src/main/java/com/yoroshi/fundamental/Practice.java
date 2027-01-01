@@ -28,6 +28,7 @@ public final class Practice {
     private double savings;
     private boolean stationary;
     private int veilPower;
+    private boolean appliedFlow;
 
 
     static Practice session(Player p) { return sessions.computeIfAbsent(p, k -> new Practice()); }
@@ -200,7 +201,6 @@ public final class Practice {
         int veil=path(tag,3);
         if(flags!=REST) restTime=0;
         if(p.tickCount%5==0) {
-            apply(p,tag,(flags&FLOW)!=0?path(tag,0):0,energy.getEnergy()>=energy.getCapacity()*.75);
             boolean boosted=switch(veil) {
                 case 1 -> stationary;
                 case 2 -> !p.isSprinting() && !stationary;
@@ -255,6 +255,13 @@ public final class Practice {
                 if (before!=level(tag)) say(p,level(tag)==10 ? "Sensing and Concealment unlocked"
                     : "Aura Mastery "+level(tag));
             }
+        }
+        // Reapply on every transition, including exhaustion on this tick.
+        if(energy.getEnergy()==0) flags &= ~(FLOW|SENSE|VEIL);
+        boolean active=(flags&FLOW)!=0;
+        if(p.tickCount%5==0 || active!=appliedFlow) {
+            apply(p,tag,active,energy.getEnergy()>=energy.getCapacity()*.75);
+            appliedFlow=active;
         }
         if (p.tickCount%5!=0 || p instanceof FakePlayer) return;
         var view=new View(level(tag),tag.getInt("Practice")%100,flags,rank(tag,"Sense"),

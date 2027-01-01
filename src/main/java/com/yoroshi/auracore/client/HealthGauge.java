@@ -9,9 +9,12 @@ final class HealthGauge {
         return Math.max(1,Math.round(INNER*Math.min(1f,current/maximum)));
     }
 
-    static String capacity(float maximum) {
-        int tenths=Math.round(maximum*50f);
-        return tenths/10+"."+tenths%10+"%";
+    static String label(float current,float maximum) {
+        if(!(current>0) || !(maximum>0)) return "0/100";
+        if(current>=maximum) return "100/100";
+        // Reserve zero for death and 100 for true full health.
+        int units=Math.round(100f*current/maximum);
+        return Math.max(1,Math.min(99,units))+"/100";
     }
 
     static String shield(float absorption) {

@@ -28,9 +28,9 @@ public class MasteryTests {
         h.assertTrue(points(t)==0 && !choose(d,-1,4) && !choose(d,-1,8),"Overspend");
         var p=PrincipleTests.player(h);
         double old=p.getAttributeValue(Attributes.ATTACK_DAMAGE);
-        apply(p,t,0,false);
-        apply(p,t,0,false);
-        h.assertTrue(Math.abs(p.getAttributeValue(Attributes.ATTACK_DAMAGE)-old*1.01)<.001,"Stacked modifiers");
+        apply(p,t,false,false);
+        apply(p,t,false,false);
+        h.assertTrue(Math.abs(p.getAttributeValue(Attributes.ATTACK_DAMAGE)-old*1.30)<.001,"Stacked modifiers");
         h.succeed();
     }
 
@@ -140,6 +140,29 @@ public class MasteryTests {
             var id=AuraTypes.roll(r,0,1,0,1);
             h.assertTrue(id.secondary().isPresent() && id.affinity(AuraTypes.Type.SPECIAL)<2,"Invalid hybrid");
         }
+        h.succeed();
+    }
+
+    @GameTest(templateNamespace="minecraft",template="igloo/top")
+    public static void flowCaps(GameTestHelper h) {
+        var p=PrincipleTests.player(h);
+        var d=AuraDataAccess.get(p).orElseThrow(AssertionError::new);
+        var t=stats(d);
+        for(String key:List.of("Strength","Speed","Endurance")) t.putInt(key,10);
+        double damage=p.getAttributeValue(Attributes.ATTACK_DAMAGE);
+        double speed=p.getAttributeValue(Attributes.MOVEMENT_SPEED);
+        double hp=p.getMaxHealth();
+        act(p,Fundamental.Action.FLOW);
+        p.tickCount=1;
+        session(p).update(p,d);
+        h.assertTrue(Math.abs(p.getAttributeValue(Attributes.ATTACK_DAMAGE)-damage*1.5)<.001,"Flow damage");
+        h.assertTrue(Math.abs(p.getAttributeValue(Attributes.MOVEMENT_SPEED)-speed*1.25)<.001,"Flow speed");
+        d.getEnergyStorage().extract(100,false);
+        p.tickCount=2;
+        session(p).update(p,d);
+        h.assertTrue(Math.abs(p.getAttributeValue(Attributes.ATTACK_DAMAGE)-damage*1.3)<.001,"Base damage");
+        h.assertTrue(Math.abs(p.getAttributeValue(Attributes.MOVEMENT_SPEED)-speed*1.1)<.001,"Base speed");
+        h.assertTrue(Math.abs(p.getMaxHealth()-hp*1.1)<.001,"Endurance");
         h.succeed();
     }
 }

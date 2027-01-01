@@ -106,6 +106,7 @@ final class Mastery {
         out.putInt("Cost",cost(t));
         out.putInt("Count",count(t));
         out.putInt("Limit",read(LIMIT));
+        out.putString("BaseCaps","Outside Flow   Damage +"+read(DAMAGE_CAP)+"%   Speed +"+read(SPEED_CAP)+"%");
         out.putString("Benefit0","Damage +"+read(DAMAGE)+"%   Mining +"+read(MINING)+"%");
         out.putString("Benefit1","Movement speed +"+read(SPEED)+"%");
         out.putString("Benefit2","HP +"+read(HP)+"%   Toughness +"+read(TOUGH)+"%");
@@ -143,11 +144,17 @@ final class Mastery {
         return true;
     }
 
-    static void apply(ServerPlayer p,CompoundTag t,int flow,boolean full) {
+    static void apply(ServerPlayer p,CompoundTag t,boolean auraMode,boolean full) {
+        int flow=auraMode?path(t,0):0;
         int endurance=t.getInt("Endurance");
         double damage=t.getInt("Strength")*read(DAMAGE)/100;
+        double speed=t.getInt("Speed")*read(SPEED)/100;
+        if(!auraMode) {
+            damage=Math.min(damage,read(DAMAGE_CAP)/100);
+            speed=Math.min(speed,read(SPEED_CAP)/100);
+        }
         modifier(p,Attributes.ATTACK_DAMAGE,damage,true);
-        modifier(p,Attributes.MOVEMENT_SPEED,t.getInt("Speed")*read(SPEED)/100,true);
+        modifier(p,Attributes.MOVEMENT_SPEED,speed,true);
         modifier(p,Attributes.MAX_HEALTH,endurance*read(HP)/100,true);
         modifier(p,Attributes.ARMOR_TOUGHNESS,endurance*read(TOUGH)/100,true);
         modifier(p,Attributes.ATTACK_DAMAGE,flow==4?2:flow==7&&full?3:0,false);

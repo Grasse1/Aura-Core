@@ -1,4 +1,4 @@
-# Aura Core 1.1.0
+# Aura Core 1.2.0
 
 Shared storage for Forge 47.2.0 on Minecraft 1.20.1, Java 17. Install on both sides.
 Core alone has no keybinds, powers, sensing, concealment or regeneration.
@@ -34,8 +34,6 @@ For a multiplayer check, use two clients with distinct capacities, spend energy 
 then respawn, change dimensions and reconnect. Check each local player's capability
 against the matching server values and verify addon namespaces remain server-side.
 
-## Health display in 1.1.0
+## Health display in 1.2.0
 
-In Survival and Adventure the client replaces the player heart rows with an 81 by 12 pixel gauge above the hotbar. Fill indicates current HP divided by maximum HP. The percentage shows maximum HP relative to the normal 20 HP. A gold number shows absorption in HP. Poison, wither and freezing change the bar color. The HUD reads synced attributes and never changes health, healing or save data.
-
-Aura Fundamental 1.2.0 remains compatible. With default settings, verify that one Endurance point changes 100.0% to 100.1%. Check armor, absorption, damage, regeneration, F1, Creative and spectator mode. Other mods that also replace the Forge player health overlay may conflict.
+In Survival and Adventure the fixed 81 by 12 gauge tracks current health divided by actual maximum health. Full health reads 100/100, 98% reads 98/100 and zero reads 0/100. A living injured player always reads between 1 and 99. Gold absorption remains separate. The display does not alter health or healing. Test with armor, poison, Wither, freezing, absorption, F1 and spectator mode. Other mods that replace the player health overlay may conflict.
