@@ -13,7 +13,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 public final class Fundamental {
     static final String ID = "aurafundamental";
     static final SimpleChannel NET = NetworkRegistry.newSimpleChannel(
-        new ResourceLocation(ID,"practice"), () -> "7", "7"::equals, "7"::equals);
+        new ResourceLocation(ID,"practice"), () -> "8", "8"::equals, "8"::equals);
 
     enum Action { FLOW, SENSE, VEIL, REST, BURST, GIVE }
     record Trace(int id, int pressure, boolean burst, int rgb, int light, boolean familiar) {}
@@ -45,7 +45,7 @@ public final class Fundamental {
                 var player=c.get().getSender();
                 if(player!=null && player.isAlive() && !player.isSpectator())
                     com.yoroshi.auracore.api.AuraDataAccess.withData(player,d -> {
-                        if(v.price==(v.technique<0?1:Mastery.cost(Practice.stats(d))) && Mastery.choose(d,v.technique,v.slot)) Practice.say(player,"Mastery committed");
+                        if(v.price==Mastery.price(Practice.stats(d),v.technique,v.slot) && Mastery.choose(d,v.technique,v.slot)) Practice.say(player,"Mastery committed");
                     });
             }).add();
         NET.messageBuilder(Action.class,0,NetworkDirection.PLAY_TO_SERVER)

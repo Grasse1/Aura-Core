@@ -40,7 +40,7 @@ public class MasteryTests {
         for(int n=1;n<=60;n++) {
             var d=new AuraEntityData();
             var t=stats(d);
-            seed(t,new UUID(19,n));
+            seed(t,UUID.nameUUIDFromBytes(("tree"+n).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
             var client=visible(t);
             for(int i=0;i<6;i++) {
                 int[] ids=t.getIntArray("Tree"+i);
@@ -51,7 +51,7 @@ public class MasteryTests {
             }
             h.assertTrue(!train(t,2,1) && stage(t,2)==0,"Early sensing");
         }
-        h.assertTrue(sizes.equals(Set.of(4)),"Unexpected sizes");
+        h.assertTrue(sizes.equals(Set.of(3,4,5,6,7)),"Unexpected sizes");
         h.succeed();
     }
 
@@ -61,17 +61,18 @@ public class MasteryTests {
         initialize(d);
         var t=stats(d);
         seed(t,new UUID(1,2));
-        t.putInt("Practice",3500);
+        t.putInt("Practice",10000);
         for(int i=0;i<6;i++) {
             int[] ids=t.getIntArray("Tree"+i);
-            int count=i>=4?8:i>=2?240:60;
+            for(int r=1;r<=3;r++) h.assertTrue(choose(d,i,-r),"Rank purchase");
+            int count=1;
             for(int j=0;j<count;j++) train(t,i,ids[1]);
             h.assertTrue(t.getInt("Seen"+i)==2 && !choose(d,i,0),"Habit or hidden slot check");
             for(int j=0;j<45;j++) train(t,i,ids[0]);
             h.assertTrue(!choose(d,i,-1) && !choose(d,i,7),"Invalid slot");
-            h.assertTrue((choose(d,i,1)==(i<6)) && !choose(d,i,0),"Permanent choice bypass");
+            h.assertTrue(choose(d,i,1) && choose(d,i,0) && !choose(d,i,1),"Permanent choice bypass");
         }
-        h.assertTrue(t.getInt("PathSpent")==375,"Path prices");
+        h.assertTrue(t.getInt("PathSpent")==390,"Path prices");
         choose(d,-1,4);
         var restored=new AuraEntityData();
         restored.deserializeNBT(d.serializeNBT().copy());
@@ -87,7 +88,9 @@ public class MasteryTests {
         var d=AuraDataAccess.get(p).orElseThrow(AssertionError::new);
         var t=stats(d);
         var state=session(p);
-        t.putInt("Practice",100);
+        t.putInt("Practice",900);
+        seed(t,p.getUUID());
+        for(int r=1;r<=3;r++) h.assertTrue(choose(d,0,-r),"Flow rank");
         act(p,Fundamental.Action.FLOW);
         t.putIntArray("Tree0",new int[]{1,2,3});
         for(int i=0;i<=60;i++) {
@@ -136,7 +139,7 @@ public class MasteryTests {
         t.putInt("Vitality",6);
         t.putInt("Practice",900);
         seed(t,new UUID(8,4));
-        h.assertTrue(AuraTypes.readIdentity(t).isEmpty() && points(t)==120,"Early reveal or lost points");
+        h.assertTrue(AuraTypes.readIdentity(t).isEmpty() && points(t)==125,"Early reveal or lost points");
         t.putInt("Practice",1000);
         seed(t,new UUID(8,4));
         h.assertTrue(t.getInt("Endurance")==10 && AuraTypes.readIdentity(t).isPresent(),"Awakening");
@@ -166,6 +169,8 @@ public class MasteryTests {
         var p=PrincipleTests.player(h);
         var d=AuraDataAccess.get(p).orElseThrow(AssertionError::new);
         var t=stats(d);
+        seed(t,p.getUUID());
+        choose(d,0,-1);
         for(String key:List.of("Strength","Speed","Endurance")) t.putInt(key,100);
         double damage=p.getAttributeValue(Attributes.ATTACK_DAMAGE);
         double speed=p.getAttributeValue(Attributes.MOVEMENT_SPEED);

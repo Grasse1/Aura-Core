@@ -51,9 +51,9 @@ public final class Display {
         if(view==null || (view.flags()&2)==0) { threat=null; return; }
         var center=p.getBoundingBox().getCenter();
         for(var shot:MC.level.getEntitiesOfClass(net.minecraft.world.entity.projectile.Projectile.class,
-                p.getBoundingBox().inflate(view.mastery().getInt("Path2")==3?26:view.senseRank()==1?8:16))) {
+                p.getBoundingBox().inflate(Mastery.has(view.mastery(),2,3)?26:view.senseRank()==1?8:16))) {
             if(shot.getOwner()==p || !Practice.incoming(shot.position().subtract(center),
-                    shot.getDeltaMovement().subtract(p.getDeltaMovement()).scale(view.mastery().getInt("Path2")==3?1.6:1))) continue;
+                    shot.getDeltaMovement().subtract(p.getDeltaMovement()).scale(Mastery.has(view.mastery(),2,3)?1.6:1))) continue;
             threat=shot.position();
             warningUntil=clock+8;
             break;
@@ -167,10 +167,10 @@ public final class Display {
             int size=(int)((3+t.light()*.060+0.45*pulse)*(1.35-0.65*Math.min(1,d.length()/range)));
             int color=powerful?0xE457FF:t.pressure()<0?0x66A4E8:0xBDFF49;
             star(g,x,y,Math.max(2,size),AuraSignal.brighten(color,t.light()),t.light()>=80);
-            int specialty=view.mastery().getInt("Path2");
+            
             if(t.familiar() && view.senseRank()>=2)
                 g.drawCenteredString(MC.font,MC.font.plainSubstrByWidth(entity.getName().getString(),92),Math.max(48,Math.min(w-48,x)),Math.min(h-11,y+8),0xFBE7C9);
-            if(specialty==7 && d.length()<30)
+            if(Mastery.has(view.mastery(),2,7) && d.length()<30)
                 g.drawCenteredString(MC.font,Math.round(entity.distanceTo(MC.player))+" m",x,y+(t.familiar()?19:8),0xFBE7C9);
         }
         g.drawCenteredString(MC.font,"^",w/2,h/2-3,0xFFFFFF);

@@ -38,18 +38,20 @@ final class Mastery {
             t.remove("Vitality");
         }
     }
-    static int count(CompoundTag t) {
-        int n=0;
-        for(int i=0;i<TECH.length;i++) if(path(t,i)!=0) n++;
-        return n;
+    static int limit(int size) { return Math.min(4,size/2+size%2); }
+    static int count(CompoundTag t,int i) { return Integer.bitCount(t.getInt("Owned"+i)); }
+    static boolean has(CompoundTag t,int i,int id) { return (t.getInt("Owned"+i)&(1<<id))!=0; }
+    static int cost(CompoundTag t,int i) { return read(FIRST)+count(t,i)*read(STEP); }
+    static int price(CompoundTag t,int i,int slot) {
+        if(i==-1) return 1;
+        if(i<0 || i>=TECH.length) return -1;
+        return slot<0?5*(stage(t,i)+1):cost(t,i);
     }
-    static int cost(CompoundTag t) {
-        return read(FIRST)+count(t)*read(STEP);
-    }
+    static int reserve(CompoundTag t) { return t.getBoolean("Starter") && stage(t,0)==0?5:0; }
     static int points(CompoundTag t) {
         int lv=level(t), total=10*(lv-1)+20*(lv/5)+t.getInt("BonusPoints")+t.getInt("LegacyPoints");
         for(String stat:STATS) total-=t.getInt(stat);
-        return total-t.getInt("PathSpent")-t.getInt("Durability")-t.getInt("Vitality");
+        return total+reserve(t)-t.getInt("RankSpent")-t.getInt("PathSpent")-t.getInt("Durability")-t.getInt("Vitality");
     }
 
     static void seed(CompoundTag t,UUID identity) {
@@ -60,49 +62,51 @@ final class Mastery {
         }
         migrate(t);
         AuraTypes.assign(t);
-        if(t.getBoolean("FourPaths")) return;
+        if(t.getBoolean("PaidRanks")) return;
         boolean legacy=t.contains("Tree0");
+        t.putBoolean("Starter",!legacy);
         Random rng=new Random(identity.getMostSignificantBits() ^ Long.rotateLeft(identity.getLeastSignificantBits(),17));
-        for(int i=0;i<6;i++) {
-            var paths=new ArrayList<>(List.of(1,2,3,4,5,6,7));
-            Collections.shuffle(paths,rng);
-            int[] old=t.getIntArray("Tree"+i), affinity=t.getIntArray("Affinity"+i);
-            int mask=t.getInt("Seen"+i), chosen=path(t,i);
-            var keep=new LinkedHashSet<Integer>();
-            if(chosen>0) keep.add(chosen);
-            for(int j=0;j<old.length;j++) if((mask&(1<<j))!=0) keep.add(old[j]);
-            for(int id:old) keep.add(id);
-            keep.addAll(paths);
-            int[] tree=keep.stream().limit(4).mapToInt(Integer::intValue).toArray();
-            int[] progress=new int[4];
-            int seen=0;
-            for(int j=0;j<4;j++) {
-                if(tree[j]==chosen) seen|=1<<j;
+        for(int i=0;i<TECH.length;i++) {
+            var pool=new ArrayList<>(List.of(1,2,3,4,5,6,7));
+            Collections.shuffle(pool,rng);
+            int size=3+rng.nextInt(5);
+            int[] old=t.getIntArray("Tree"+i);
+            int chosen=t.getInt("Path"+i);
+            var order=new LinkedHashSet<Integer>();
+            if(chosen>0) order.add(chosen);
+            int seen=t.getInt("Seen"+i);
+            for(int j=0;j<old.length;j++) if((seen&(1<<j))!=0) order.add(old[j]);
+            if(legacy && !t.getBoolean("FourPaths")) size=Math.max(size,old.length);
+            size=Math.max(size,order.size());
+            for(int id:old) order.add(id);
+            order.addAll(pool);
+            int[] tree=order.stream().limit(size).mapToInt(Integer::intValue).toArray();
+            int[] progress=t.getIntArray("Affinity"+i), moved=new int[tree.length];
+            int mask=0;
+            for(int j=0;j<tree.length;j++) {
+                if(tree[j]==chosen) mask|=1<<j;
                 for(int k=0;k<old.length;k++) if(tree[j]==old[k]) {
-                    if((mask&(1<<k))!=0) seen|=1<<j;
-                    if(k<affinity.length) progress[j]=affinity[k];
+                    if((seen&(1<<k))!=0) mask|=1<<j;
+                    if(k<progress.length) moved[j]=progress[k];
                 }
             }
             t.putIntArray("Tree"+i,tree);
-            t.putIntArray("Affinity"+i,progress);
-            t.putInt("Seen"+i,seen);
+            t.putIntArray("Affinity"+i,moved);
+            t.putInt("Seen"+i,mask);
+            if(chosen>0) t.putInt("Owned"+i,1<<chosen);
+            if(legacy && (i<2 || i>=4 || level(t)>=10)) {
+                int use=Math.max(t.getInt("Use"+i),i==2?t.getInt("Sense"):i==3?t.getInt("Veil"):0);
+                t.putInt("Rank"+i,chosen>0?3:Math.min(3,1+use/(i>=4?4:i>=2?120:30)));
+            }
         }
-        t.putBoolean("FourPaths",true);
-        if(legacy) return;
-        t.putInt("Use2",t.getInt("Sense"));
-        t.putInt("Use3",t.getInt("Veil"));
+        t.putBoolean("PaidRanks",true);
     }
 
-    static int stage(CompoundTag t,int i) {
-        if((i==2||i==3) && level(t)<10) return 0;
-        return Math.min(3,1+t.getInt("Use"+i)/(i>=4?4:i>=2?120:30));
-    }
-
-    static int path(CompoundTag t,int i) { return t.getInt("Path"+i); }
+    static int stage(CompoundTag t,int i) { return t.getInt("Rank"+i); }
 
     // Only actual technique use advances discovery. Context changes which branch surfaces first.
     static boolean train(CompoundTag t,int i,int habit) {
-        if(path(t,i)!=0 || stage(t,i)==0) return false;
+        if(stage(t,i)==0 || count(t,i)>=limit(t.getIntArray("Tree"+i).length)) return false;
         int n=t.getInt("Use"+i)+1;
         t.putInt("Use"+i,n);
         if(stage(t,i)<3) return false;
@@ -125,7 +129,7 @@ final class Mastery {
     }
 
     static void practice(ServerPlayer p,CompoundTag t,int i,int habit) {
-        if(train(t,i,habit)) say(p,TECH[i]+" discovery  •  Aura Mastery");
+        if(train(t,i,habit)) say(p,TECH[i]+" discovery  •  Technique Paths");
     }
 
     private static String gain(CompoundTag tag,String stat,double rate) {
@@ -138,9 +142,7 @@ final class Mastery {
     static CompoundTag visible(CompoundTag t) {
         var out=new CompoundTag();
         out.putInt("Points",points(t));
-        out.putInt("Cost",cost(t));
-        out.putInt("Count",count(t));
-        out.putInt("Limit",read(LIMIT));
+        out.putInt("Reserve",reserve(t));
         out.putString("BaseCaps","Outside Flow   Damage +"+read(DAMAGE_CAP)+"%   Speed +"+read(SPEED_CAP)+"%");
         out.putString("Benefit0","Damage +"+gain(t,"Strength",read(DAMAGE))+"%   Mining +"+read(MINING)+"%");
         out.putString("Benefit1","Movement speed +"+gain(t,"Speed",read(SPEED))+"%");
@@ -151,7 +153,8 @@ final class Mastery {
             for(int j=0;j<slots.length;j++) if((t.getInt("Seen"+i)&(1<<j))==0) slots[j]=0;
             out.putIntArray("Tree"+i,slots);
             out.putInt("Stage"+i,stage(t,i));
-            out.putInt("Path"+i,path(t,i));
+            out.putInt("Owned"+i,t.getInt("Owned"+i));
+            out.putInt("Cost"+i,cost(t,i));
         }
         return out;
     }
@@ -160,7 +163,7 @@ final class Mastery {
         var t=stats(d);
         migrate(t);
         if(technique==-1) {
-            if(slot<0 || slot>=STATS.length || points(t)<=0) return false;
+            if(slot<0 || slot>=STATS.length || points(t)<=reserve(t)) return false;
             var e=d.getEnergyStorage();
             if(slot==4) {
                 if(e.getCapacity()>Integer.MAX_VALUE-5) return false;
@@ -169,18 +172,28 @@ final class Mastery {
             t.putInt(STATS[slot],t.getInt(STATS[slot])+1);
             return true;
         }
-        if(technique<0 || technique>=6 || stage(t,technique)!=3 || path(t,technique)!=0) return false;
+        if(!t.getBoolean("PaidRanks") || technique<0 || technique>=TECH.length) return false;
+        if((technique==2 || technique==3) && level(t)<10) return false;
+        int rank=stage(t,technique);
+        if(slot<0) {
+            if(rank>=3 || slot!=-(rank+1)) return false;
+            int fee=price(t,technique,slot);
+            int grant=technique==0?reserve(t):0;
+            if(points(t)-reserve(t)+grant<fee) return false;
+            t.putInt("RankSpent",t.getInt("RankSpent")+fee-grant);
+            t.putInt("Rank"+technique,rank+1);
+            return true;
+        }
         int[] tree=t.getIntArray("Tree"+technique);
-        if(slot<0 || slot>=tree.length || (t.getInt("Seen"+technique)&(1<<slot))==0) return false;
-        int price=cost(t);
-        if(count(t)>=read(LIMIT) || points(t)<price) return false;
+        if(rank!=3 || slot>=tree.length || (t.getInt("Seen"+technique)&(1<<slot))==0) return false;
+        int id=tree[slot], price=cost(t,technique);
+        if(has(t,technique,id) || count(t,technique)>=limit(tree.length) || points(t)-reserve(t)<price) return false;
         t.putInt("PathSpent",t.getInt("PathSpent")+price);
-        t.putInt("Path"+technique,tree[slot]);
+        t.putInt("Owned"+technique,t.getInt("Owned"+technique)|(1<<id));
         return true;
     }
 
     static void apply(ServerPlayer p,CompoundTag t,boolean auraMode,boolean full) {
-        int flow=auraMode?path(t,0):0;
         var rates=new AuraAttributes.Rates(read(DAMAGE),read(SPEED),read(HP),read(TOUGH),
                 read(DAMAGE_CAP),read(SPEED_CAP));
         var bonus=AuraAttributes.calculate(t.getInt("Strength"),t.getInt("Speed"),
@@ -189,10 +202,10 @@ final class Mastery {
         modifier(p,Attributes.MOVEMENT_SPEED,bonus.speed(),true);
         modifier(p,Attributes.MAX_HEALTH,bonus.health(),true);
         modifier(p,Attributes.ARMOR_TOUGHNESS,bonus.toughness(),true);
-        modifier(p,Attributes.ATTACK_DAMAGE,flow==4?2:flow==7&&full?3:0,false);
-        modifier(p,Attributes.MOVEMENT_SPEED,flow==2?.02:flow==6&&p.getHealth()<p.getMaxHealth()/2?.035:0,false);
-        modifier(p,Attributes.ARMOR,flow==1?4:0,false);
-        modifier(p,Attributes.KNOCKBACK_RESISTANCE,flow==5?.5:0,false);
+        modifier(p,Attributes.ATTACK_DAMAGE,((auraMode && has(t,0,4))?2:0)+((auraMode && has(t,0,7))&&full?3:0),false);
+        modifier(p,Attributes.MOVEMENT_SPEED,((auraMode && has(t,0,2))?.02:0)+((auraMode && has(t,0,6))&&p.getHealth()<p.getMaxHealth()/2?.035:0),false);
+        modifier(p,Attributes.ARMOR,(auraMode && has(t,0,1))?4:0,false);
+        modifier(p,Attributes.KNOCKBACK_RESISTANCE,(auraMode && has(t,0,5))?.5:0,false);
     }
     private static void modifier(ServerPlayer p,Attribute attribute,double amount,boolean percent) {
         var instance=p.getAttribute(attribute);

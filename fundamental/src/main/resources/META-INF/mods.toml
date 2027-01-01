@@ -3,7 +3,7 @@ loaderVersion="[47,48)"
 license="All Rights Reserved"
 [[mods]]
 modId="aurafundamental"
-version="1.6.0"
+version="1.7.0"
 displayName="Aura Fundamental"
 description="Train, sense, veil, release and share aura."
 [[dependencies.aurafundamental]]

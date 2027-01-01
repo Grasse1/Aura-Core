@@ -33,7 +33,7 @@ final class MasteryScreen extends Screen {
 
     private void confirm(Choice choice,String name,String effect) {
         pending=choice;
-        quoted=state.getInt("Cost");
+        quoted=choice.price();
         question=name;
         benefit=effect;
         init();
@@ -45,7 +45,7 @@ final class MasteryScreen extends Screen {
         state=Display.view.mastery();
         x=(width-310)/2;
         y=(height-224)/2;
-        if(pending!=null && pending.technique()>=0 && quoted!=state.getInt("Cost")) pending=null;
+        if(pending!=null && pending.technique()>=0 && quoted!=quote(pending.technique(),pending.slot())) pending=null;
         if(pending!=null) {
             button(42,151,105,"Cancel",true,()->{pending=null;init();});
             button(163,151,105,"Commit",true,()->{
@@ -75,7 +75,7 @@ final class MasteryScreen extends Screen {
             for(int i=0;i<STATS.length;i++) {
                 int k=i;
                 button(8+i/4*150,78+i%4*28,144,STATS[i]+"   "+state.getInt(STATS[i])+"   +",
-                    state.getInt("Points")>0,()->confirm(new Choice(-1,k,1),STATS[k]+" +1",k<3?state.getString("Benefit"+k):BENEFITS[k]));
+                    state.getInt("Points")>state.getInt("Reserve"),()->confirm(new Choice(-1,k,1),STATS[k]+" +1",k<3?state.getString("Benefit"+k):BENEFITS[k]));
             }
             return;
         }
@@ -85,13 +85,29 @@ final class MasteryScreen extends Screen {
             button(8,71+(i-start)*25,83,(tech==i?"§b":"")+TECH[i],true,()->{tech=k;init();});
         }
         int[] tree=state.getIntArray("Tree"+tech);
-        int chosen=path(state,tech);
+        int rank=state.getInt("Stage"+tech);
+        int free=state.getInt("Points")-state.getInt("Reserve");
+        boolean locked=(tech==2 || tech==3) && Display.view.level()<10;
+        for(int r=1;r<=3;r++) {
+            int step=r, fee=r*5;
+            String label="I".repeat(r)+(rank>=r?"  +":"  "+fee+" pts");
+            button(102,88+25*(r-1),92,label,!locked && rank+1==r &&
+                free+(tech==0?state.getInt("Reserve"):0)>=fee,()->
+                confirm(new Choice(tech,-step,fee),TECH[tech]+" "+"I".repeat(step),"Technique rank"));
+        }
+        int price=state.getInt("Cost"+tech);
         for(int i=0;i<tree.length;i++) {
             int slot=i,id=tree[i];
+            boolean owned=id>0 && has(state,tech,id);
             String name=id==0?"???":PATHS[tech][id-1];
-            button(209,branchY(i,tree.length),93,(id!=0 && id==chosen?"§b":"")+name,
-                id>0 && chosen==0 && state.getInt("Count")<state.getInt("Limit") && state.getInt("Points")>=state.getInt("Cost"),()->confirm(new Choice(tech,slot,state.getInt("Cost")),name,EFFECT[tech][id-1]));
+            button(209,branchY(i,tree.length),93,(owned?"§b+ ":"")+name,
+                id>0 && !owned && rank==3 && count(state,tech)<limit(tree.length) && free>=price,
+                ()->confirm(new Choice(tech,slot,price),name,EFFECT[tech][id-1]));
         }
+    }
+
+    private int quote(int technique,int slot) {
+        return slot<0?(state.getInt("Stage"+technique)+1)*5:state.getInt("Cost"+technique);
     }
 
     private int branchY(int slot,int total) { return 119+19*slot-19*(total-1)/2; }
@@ -121,7 +137,7 @@ final class MasteryScreen extends Screen {
         if(pending!=null) {
             g.drawCenteredString(font,question,x+155,y+62,MINT);
             g.drawCenteredString(font,benefit,x+155,y+85,TEXT);
-            g.drawCenteredString(font,pending.technique()<0?"Spend one point permanently?":"Spend "+quoted+" pts and lock sibling paths forever?",x+155,y+116,GOLD);
+            g.drawCenteredString(font,pending.technique()<0?"Spend one point permanently?":"Spend "+quoted+" points permanently?",x+155,y+116,GOLD);
         } else if(tab==3) {
             if(abilities) {
                 g.drawCenteredString(font,"Abilities",x+155,y+58,MINT);
@@ -141,25 +157,18 @@ final class MasteryScreen extends Screen {
             text(g,10,204,"Spent points cannot be reset.",GOLD);
         } else {
             text(g,9,53,"Technique",TEXT);
-            int rank=state.getInt("Stage"+tech), chosen=path(state,tech);
+            int rank=state.getInt("Stage"+tech);
             int n=state.getIntArray("Tree"+tech).length;
-            text(g,101,53,TECH[tech]+(rank==0?"   Locked":"   "+"I".repeat(rank)),MINT);
+            boolean locked=(tech==2 || tech==3) && Display.view.level()<10;
+            text(g,102,53,locked?"Level 10":rank==0?"Ranks":TECH[tech]+" "+"I".repeat(rank),MINT);
             int line=0xFF567B89;
-            g.fill(x+101,y+127,x+200,y+128,line);
+            g.fill(x+194,y+121,x+200,y+122,line);
             g.fill(x+199,y+branchY(0,n)+8,x+200,y+branchY(n-1,n)+9,line);
             for(int i=0;i<n;i++) g.fill(x+199,y+branchY(i,n)+8,x+209,y+branchY(i,n)+9,line);
-            for(int i=0;i<3;i++) {
-                int u=x+101+i*32;
-                g.fill(u,y+118,u+25,y+137,i<rank?0xFF165550:0xFF28364C);
-                g.drawCenteredString(font,"I".repeat(i+1),u+12,y+124,i<rank?MINT:TEXT);
-            }
-            if(chosen>0) text(g,9,205,PATHS[tech][chosen-1],GOLD);
-            if(chosen>0) text(g,108,205,EFFECT[tech][chosen-1],TEXT);
-        }
-        if(pending==null && techniques && path(state,tech)==0) {
-            int n=state.getInt("Count"),cap=state.getInt("Limit");
-            text(g,9,205,"Paths  "+n+" / "+cap,GOLD);
-            text(g,167,205,n>=cap?"Limit reached":"Next path  "+state.getInt("Cost")+" pts",MINT);
+            int used=count(state,tech),cap=limit(n);
+            text(g,9,205,"Paths  "+used+" / "+cap,GOLD);
+            text(g,110,205,state.getInt("Reserve")>0?"5 pts reserved for Flow I":
+                used>=cap?"Limit reached":rank<3?"Rank III opens paths":"Next path  "+state.getInt("Cost"+tech)+" pts",MINT);
         }
         super.render(g,mx,my,dt);
     }

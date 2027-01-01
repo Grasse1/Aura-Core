@@ -43,6 +43,7 @@ public class PrincipleTests {
         var p=player(h);
         var data=AuraDataAccess.get(p).orElseThrow(AssertionError::new);
         var s=session(p);
+        stats(data).putInt("Rank0",1);
         act(p,Action.FLOW);
         p.tickCount=20;
         s.update(p,data);
@@ -58,6 +59,7 @@ public class PrincipleTests {
         var p=player(h);
         var d=AuraDataAccess.get(p).orElseThrow(AssertionError::new);
         stats(d).putInt("Practice",900);
+        stats(d).putInt("Rank3",1);
         act(p,Action.VEIL);
         session(p).update(p,d);
         h.assertTrue(level(stats(d))==10 && d.getEnergyStorage().getEnergy()==99,"Veil unlock");
@@ -68,6 +70,7 @@ public class PrincipleTests {
     public static void burst(GameTestHelper h) {
         var p=player(h);
         var data=AuraDataAccess.get(p).orElseThrow(AssertionError::new);
+        stats(data).putInt("Rank4",1);
         act(p,Action.BURST);
         for(int i=1;i<=5;i++) {
             p.tickCount=i;
@@ -83,6 +86,7 @@ public class PrincipleTests {
         var d=AuraDataAccess.get(p).orElseThrow(AssertionError::new);
         initialize(d);
         d.getEnergyStorage().extract(80,false);
+        stats(d).putInt("Rank1",1);
         act(p,Action.REST);
         session(p).update(p,d);
         p.setPos(p.getX()+1,p.getY(),p.getZ());
