@@ -47,7 +47,7 @@ final class Mastery {
         return read(FIRST)+count(t)*read(STEP);
     }
     static int points(CompoundTag t) {
-        int lv=level(t), total=5*(lv-1)+10*(lv/5);
+        int lv=level(t), total=10*(lv-1)+20*(lv/5)+t.getInt("BonusPoints");
         for(String stat:STATS) total-=t.getInt(stat);
         return total-t.getInt("PathSpent")-t.getInt("Durability")-t.getInt("Vitality");
     }

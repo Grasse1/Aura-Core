@@ -18,19 +18,19 @@ public class MasteryTests {
         var t=stats(d);
         h.assertTrue(!choose(d,-1,0),"Free point");
         t.putInt("Practice",300);
-        h.assertTrue(points(t)==15,"Level four");
+        h.assertTrue(points(t)==30,"Level four");
         t.putInt("Practice",400);
-        h.assertTrue(points(t)==30,"Level five");
+        h.assertTrue(points(t)==60,"Level five");
         t.putInt("Practice",900);
-        h.assertTrue(points(t)==65,"Level ten");
+        h.assertTrue(points(t)==130,"Level ten");
         h.assertTrue(choose(d,-1,4) && d.getEnergyStorage().getCapacity()==105,"Capacity");
-        for(int i=0;i<64;i++) h.assertTrue(choose(d,-1,i%7),"Rejected point");
+        for(int i=0;i<129;i++) h.assertTrue(choose(d,-1,i%7),"Rejected point");
         h.assertTrue(points(t)==0 && !choose(d,-1,4) && !choose(d,-1,8),"Overspend");
         var p=PrincipleTests.player(h);
         double old=p.getAttributeValue(Attributes.ATTACK_DAMAGE);
         apply(p,t,false,false);
         apply(p,t,false,false);
-        h.assertTrue(Math.abs(p.getAttributeValue(Attributes.ATTACK_DAMAGE)-old*1.05)<.001,"Stacked modifiers");
+        h.assertTrue(Math.abs(p.getAttributeValue(Attributes.ATTACK_DAMAGE)-old*1.095)<.001,"Stacked modifiers");
         h.succeed();
     }
 
@@ -114,13 +114,18 @@ public class MasteryTests {
         h.assertTrue(!HostCommands.host(h.getLevel().getServer().createCommandSourceStack()),"Console allowed");
         HostCommands.change(d,HostCommands.Operation.XP,125);
         HostCommands.change(d,HostCommands.Operation.LEVEL,10);
-        h.assertTrue(t.getInt("Practice")==925 && points(t)==65,"Level progress or milestone");
+        h.assertTrue(t.getInt("Practice")==925 && points(t)==130,"Level progress or milestone");
         h.assertTrue(!HostCommands.change(d,HostCommands.Operation.LEVEL,9),"Demotion");
         h.assertTrue(!HostCommands.change(d,HostCommands.Operation.XP,-100),"Negative XP");
         initialize(d);
         choose(d,-1,4);
         HostCommands.change(d,HostCommands.Operation.REFILL,0);
-        h.assertTrue(d.getEnergyStorage().getEnergy()==105 && points(t)==64,"Reserve or spending");
+        h.assertTrue(d.getEnergyStorage().getEnergy()==105 && points(t)==129,"Reserve or spending");
+        h.assertTrue(HostCommands.change(d,HostCommands.Operation.POINTS,50) && points(t)==179,"Point grant");
+        h.assertTrue(!HostCommands.change(d,HostCommands.Operation.POINTS,-1),"Negative grant");
+        var restored=new AuraEntityData();
+        restored.deserializeNBT(d.serializeNBT().copy());
+        h.assertTrue(points(stats(restored))==179 && level(stats(restored))==10,"Grant changed on reload");
         h.succeed();
     }
 
@@ -131,7 +136,7 @@ public class MasteryTests {
         t.putInt("Vitality",6);
         t.putInt("Practice",900);
         seed(t,new UUID(8,4));
-        h.assertTrue(AuraTypes.readIdentity(t).isEmpty() && points(t)==55,"Early reveal or lost points");
+        h.assertTrue(AuraTypes.readIdentity(t).isEmpty() && points(t)==120,"Early reveal or lost points");
         t.putInt("Practice",1000);
         seed(t,new UUID(8,4));
         h.assertTrue(t.getInt("Endurance")==10 && AuraTypes.readIdentity(t).isPresent(),"Awakening");

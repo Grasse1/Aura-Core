@@ -1,8 +1,8 @@
-# Aura Fundamental 1.4.1
+# Aura Fundamental 1.4.2
 
-Install auracore-1.3.0.jar and aurafundamental-1.4.1.jar in the mods folder on each client and server. Use Minecraft 1.20.1, Forge 47.2.0 and Java 17. Start with a fresh test world. Older Aura Powers builds own overlapping controls and progression.
+Install auracore-1.3.0.jar and aurafundamental-1.4.2.jar in the mods folder on each client and server. Use Minecraft 1.20.1, Forge 47.2.0 and Java 17. Start with a fresh test world. Older Aura Powers builds own overlapping controls and progression.
 
-## 1.4.1 upgrade
+## 1.4.2 upgrade
 
 Back up your world. Replace the old Fundamental jar on both sides. Keep one copy of Core 1.3.0. Previously spent Durability and Vitality points are added together under Endurance. Existing path decisions are retained without back charges. They count toward the limit and the next price. Existing players above the new limit keep their choices. The four default purchase prices are 25, 40, 55 and 70 points. Only one permanent choice is allowed per technique.
 
@@ -14,7 +14,7 @@ The new defaults apply to existing worlds through new server config keys. To car
 
 Existing saved types stay intact, even before awakening. New worlds make independent draws. Identical ordinary pairs are valid. Only Special + Special is forbidden.
 
-After awakening, use `/aurareroll` for a warning and `/aurareroll confirm` to replace your own types. Repeats are possible. Progress and paths stay intact. In single-player or LAN only the host with cheats enabled can reroll. Dedicated servers allow permission level 2 or higher. To open self-rerolls to all players on a dedicated server, set `allowPlayerRerolls = true` in Fundamental's world server config and restart. Default is false. This grants unlimited rerolls while enabled.
+After awakening, use `/aurareroll` to immediately replace your own types. Repeats are possible. Progress and paths stay intact. In single-player or LAN only the host with cheats enabled can reroll. Dedicated servers allow permission level 2 or higher. To open self-rerolls to all players on a dedicated server, set `allowPlayerRerolls = true` in Fundamental's world server config and restart. Default is false. This grants unlimited rerolls while enabled.
 
 Open K → Aura Types. Before awakening the types are hidden. The server assigns an identity randomly once per new player in each world and saves it in Core. Default revelation is Mastery level 11. The Abilities page displays only unlocked names supplied by addons. An empty page shows ???. No elemental powers, summons, crafting stations or weapon recipes ship in Fundamental.
 
@@ -24,7 +24,7 @@ For addon authors, use com.yoroshi.fundamental.AuraTypes.awakened(serverPlayer) 
 
 ## Meditation animation
 
-Press M on level ground. In third person the player settles into a seated position over 12 ticks and breathes on a four-second cycle. The HUD shows a breathing pulse in first person. Other players within 64 blocks can see the pose. Moving, taking damage or pressing M again ends it. Camera height and collision remain unchanged. All players and the server must use Fundamental 1.4.1 with Core 1.3.0. GeckoLib 4.7.4 is optional for smoother meditation transitions on the client.
+Press M on level ground. In third person the player settles into a seated position over 12 ticks and breathes on a four-second cycle. The HUD shows a breathing pulse in first person. Other players within 64 blocks can see the pose. Moving, taking damage or pressing M again ends it. Camera height and collision remain unchanged. All players and the server must use Fundamental 1.4.2 with Core 1.3.0. GeckoLib 4.7.4 is optional for smoother meditation transitions on the client.
 
 ## First lesson
 
@@ -63,19 +63,21 @@ Install the production jar from fundamental/build/libs alongside Core. The Core 
 
 For a client check, compare signatures at close range and past 20 blocks. Try an approaching arrow and a near miss. With a second player, compare equal and unequal concealment ranks, share energy into a nearly full pool and check that bursting reveals the sender.
 
-## Aura Mastery in 1.4.1
+## Aura Mastery in 1.4.2
 
-Press K to open Attributes, Basics or Principles. Escape cancels a confirmation or closes the menu. Each level after 1 grants 5 points. Multiples of five grant 15 total instead. Existing levels count retroactively. Stamina affects passive recovery and meditation, Control reduces ongoing drain, Output strengthens Burst and Capacity adds five reserve units per point. Strength affects melee damage and mining speed. Speed affects movement. Endurance affects health and armor toughness.
+Press K to open Attributes, Basics or Principles. Escape cancels a confirmation or closes the menu. Each level after 1 grants 10 points. Multiples of five grant 30 total instead. Existing levels count retroactively. Stamina affects passive recovery and meditation, Control reduces ongoing drain, Output strengthens Burst and Capacity adds five reserve units per point. Strength affects melee damage and mining speed. Speed affects movement. Endurance affects health and armor toughness.
 
 A player's UUID determines their initial set of three to seven paths per technique. Up to four different techniques can be specialized by default. The server saves the order, practice history, discoveries and decisions with Core. Hidden slots display question marks. Each technique develops through use. Reaching III opens discovery and continued practice can reveal more choices. The three stages in the menu show progression toward specialization. Sensing and concealment proficiency can continue to rank five. Review an unlocked effect before committing. A permanent selection closes all remaining slots in that technique alone.
 
 The code treats a successful transfer, a paid burst, recovery during meditation and active movement with sustained techniques as practice. The choices change the base values above. These are first-pass balance settings. No additional library is required.
 
-## Local testing in 1.4.1
+## Local testing in 1.4.2
 
 The single-player host can use these commands with or without cheats, including after opening to LAN. A guest, even an operator, has no access. Dedicated servers have no eligible player. Commands affect only the host and save immediately to the normal progression data. Use a test world.
 
 - `/aura xp 100` adds 100 Mastery XP. Each call accepts 1 through 100000.
+- `/aura points 100` grants 100 spendable points without XP. Range 1–100000 per grant, 1000000 lifetime bonus points per character.
+- `/aura status` or `/aura points` shows level, XP, unspent points and aura.
 - `/aura level 10` raises Mastery to level 10 while preserving progress toward the next level. The maximum target for this command is 10000.
 - `/aura refill` fills the current aura reserve.
 

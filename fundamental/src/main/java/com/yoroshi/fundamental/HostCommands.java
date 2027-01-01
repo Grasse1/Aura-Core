@@ -14,7 +14,7 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid=Fundamental.ID)
 public final class HostCommands {
-    enum Operation { XP, LEVEL, REFILL }
+    enum Operation { XP, LEVEL, REFILL, POINTS, STATUS }
 
     @SubscribeEvent
     public static void register(RegisterCommandsEvent event) {
@@ -23,12 +23,14 @@ public final class HostCommands {
 
     static void install(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("aurareroll").requires(HostCommands::canReroll)
-            .executes(c -> {
-                c.getSource().sendFailure(Component.literal("Replace your awakened types? Use /aurareroll confirm. The same types can roll again."));
-                return 0;
-            })
+            .executes(c -> reroll(c.getSource()))
             .then(Commands.literal("confirm").executes(c -> reroll(c.getSource()))));
         dispatcher.register(Commands.literal("aura").requires(HostCommands::host)
+            .then(Commands.literal("status").executes(c -> run(c.getSource(),Operation.STATUS,0)))
+            .then(Commands.literal("points")
+                .executes(c -> run(c.getSource(),Operation.STATUS,0))
+                .then(Commands.argument("amount",IntegerArgumentType.integer(1,100000))
+                    .executes(c -> run(c.getSource(),Operation.POINTS,IntegerArgumentType.getInteger(c,"amount")))))
             .then(Commands.literal("xp")
                 .then(Commands.argument("amount",IntegerArgumentType.integer(1,100000))
                     .executes(c -> run(c.getSource(),Operation.XP,IntegerArgumentType.getInteger(c,"amount")))))
@@ -85,7 +87,7 @@ public final class HostCommands {
         var data=AuraDataAccess.get(player).resolve().orElse(null);
         if(data==null || !player.isAlive()) return 0;
         if(!change(data,op,value)) {
-            source.sendFailure(Component.literal("Choose a higher Mastery level or a smaller XP amount."));
+            source.sendFailure(Component.literal(op==Operation.POINTS ? "Bonus point limit reached." : "Choose a higher Mastery level or a smaller XP amount."));
             return 0;
         }
         var tag=Practice.stats(data);
@@ -93,7 +95,7 @@ public final class HostCommands {
         player.sendSystemMessage(Component.literal(op==Operation.REFILL
             ? "Aura "+energy.getEnergy()+" / "+energy.getCapacity()
             : "Mastery "+Practice.level(tag)+"  •  "+tag.getInt("Practice")%100
-                +" / 100 XP  •  "+Mastery.points(tag)+" available points"));
+                +" / 100 XP  •  "+Mastery.points(tag)+" available points  •  Aura "+energy.getEnergy()+"/"+energy.getCapacity()));
         return 1;
     }
 
@@ -105,6 +107,13 @@ public final class HostCommands {
             return true;
         }
         var tag=Practice.stats(data);
+        if(op==Operation.STATUS) return true;
+        if(op==Operation.POINTS) {
+            int bonus=tag.getInt("BonusPoints");
+            if(value<1 || value>100000 || bonus>1000000-value) return false;
+            tag.putInt("BonusPoints",bonus+value);
+            return true;
+        }
         int current=tag.getInt("Practice");
         if(value<1) return false;
         if(op==Operation.LEVEL) {
