@@ -132,7 +132,7 @@ final class MasteryScreen extends Screen {
                 text(g,165,118,state.contains("Secondary")?state.getString("Secondary"):"???",GOLD);
             }
         } else if(tab==0) {
-            text(g,10,56,"Select an attribute to review its effect.",TEXT);
+            text(g,10,56,"Physical gains slow after 100 points.",TEXT);
             text(g,10,187,state.getString("BaseCaps"),TEXT);
             text(g,10,204,"Spent points cannot be reset.",GOLD);
         } else {

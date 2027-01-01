@@ -1,4 +1,4 @@
-# Aura Core 1.2.0
+# Aura Core 1.3.0
 
 Shared storage for Forge 47.2.0 on Minecraft 1.20.1, Java 17. Install on both sides.
 Core alone has no keybinds, powers, sensing, concealment or regeneration.
@@ -34,6 +34,12 @@ For a multiplayer check, use two clients with distinct capacities, spend energy 
 then respawn, change dimensions and reconnect. Check each local player's capability
 against the matching server values and verify addon namespaces remain server-side.
 
-## Health display in 1.2.0
+## Health display in 1.3.0
 
-In Survival and Adventure the fixed 81 by 12 gauge tracks current health divided by actual maximum health. Full health reads 100/100, 98% reads 98/100 and zero reads 0/100. A living injured player always reads between 1 and 99. Gold absorption remains separate. The display does not alter health or healing. Test with armor, poison, Wither, freezing, absorption, F1 and spectator mode. Other mods that replace the player health overlay may conflict.
+In Survival and Adventure the fixed 81 by 12 gauge shows five display units per Minecraft HP, including absorption. A normal player starts at 100/100. With ten Endurance and no other modifiers, full health reads 105/105. Additional maximum health does not heal the player. Test damage, healing, absorption and respawn in a copy of your world.
+
+## Addon APIs
+
+`AuraAttributes.calculate` takes invested points, Flow state and percentages. It returns fractional modifiers for Minecraft MULTIPLY_TOTAL. Fundamental applies these once per attribute. Reuse the calculation for previews without stacking modifiers. Above 100 points each stat uses 20 × sqrt(points) − 100 effective points.
+
+`AuraMotion.ease` accepts progress from 0 to 1. Install GeckoLib 4.7.4 for Forge 1.20.1 on the client to use sine easing for meditation. Without it, Core uses smoothstep. Both paths keep the same duration and gameplay.

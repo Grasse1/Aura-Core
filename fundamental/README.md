@@ -1,14 +1,14 @@
-# Aura Fundamental 1.3.0
+# Aura Fundamental 1.4.0
 
-Install auracore-1.2.0.jar and aurafundamental-1.3.0.jar in the mods folder on each client and server. Use Minecraft 1.20.1, Forge 47.2.0 and Java 17. Start with a fresh test world. Older Aura Powers builds own overlapping controls and progression.
+Install auracore-1.3.0.jar and aurafundamental-1.4.0.jar in the mods folder on each client and server. Use Minecraft 1.20.1, Forge 47.2.0 and Java 17. Start with a fresh test world. Older Aura Powers builds own overlapping controls and progression.
 
-## 1.3.0 upgrade
+## 1.4.0 upgrade
 
-Back up your world. Replace the old Fundamental jar on both sides. Keep one copy of Core 1.2.0. Previously spent Durability and Vitality points are added together under Endurance. Existing path decisions are retained without back charges. They count toward the limit and the next price. Existing players above the new limit keep their choices. The four default purchase prices are 25, 40, 55 and 70 points. Only one permanent choice is allowed per technique.
+Back up your world. Replace the old Fundamental jar on both sides. Keep one copy of Core 1.3.0. Previously spent Durability and Vitality points are added together under Endurance. Existing path decisions are retained without back charges. They count toward the limit and the next price. Existing players above the new limit keep their choices. The four default purchase prices are 25, 40, 55 and 70 points. Only one permanent choice is allowed per technique.
 
-Press G for Aura Flow. Each point of Strength grants 5% melee damage and 0.02% mining speed. Each Speed point grants 2.5% movement speed. With Flow off, the melee and movement bonuses stop at 30% and 10% respectively. With Flow on, all invested points count even without a specialization. Endurance gives 1% maximum HP and 3% existing armor toughness per point in either mode. Minecraft attribute limits still apply.
+Press G for Aura Flow. Each point of Strength grants 0.5% melee damage and 0.02% mining speed. Each Speed point grants 0.15% movement speed. With Flow off, the melee and movement bonuses stop at 30% and 10% respectively. With Flow on, all invested points count even without a specialization. Endurance gives 0.5% maximum HP and 0.5% existing armor toughness per point in either mode. Above 100 invested points, gains diminish for each of these bonuses except mining. Minecraft attribute limits still apply.
 
-The new defaults apply to existing worlds through new server config keys. To carry forward custom balance settings, copy the desired values into meleeDamagePercentPerPoint, movementSpeedPercentPerPoint, maximumHealthPercentPerPoint and armorToughnessPercentPerPoint. The two caps use baseDamageCapPercent and baseSpeedCapPercent. Save a copy of your previous config before launching.
+The new defaults apply to existing worlds through new server config keys. To carry forward custom balance settings, copy the desired values into balancedDamagePercentPerPoint, balancedSpeedPercentPerPoint, balancedHealthPercentPerPoint and balancedToughnessPercentPerPoint. The two caps use baseDamageCapPercent and baseSpeedCapPercent. Save a copy of your previous config before launching.
 
 ## Identity and configuration
 
@@ -20,7 +20,7 @@ For addon authors, use com.yoroshi.fundamental.AuraTypes.awakened(serverPlayer) 
 
 ## Meditation animation
 
-Press M on level ground. In third person the player settles into a seated position over 12 ticks and breathes on a four-second cycle. The HUD shows a breathing pulse in first person. Other players within 64 blocks can see the pose. Moving, taking damage or pressing M again ends it. Camera height and collision remain unchanged. All players and the server must use Fundamental 1.3.0 due to the new mastery packet format. Core 1.2.0 adds the fixed-width HP gauge.
+Press M on level ground. In third person the player settles into a seated position over 12 ticks and breathes on a four-second cycle. The HUD shows a breathing pulse in first person. Other players within 64 blocks can see the pose. Moving, taking damage or pressing M again ends it. Camera height and collision remain unchanged. All players and the server must use Fundamental 1.4.0 with Core 1.3.0. GeckoLib 4.7.4 is optional for smoother meditation transitions on the client.
 
 ## First lesson
 
@@ -59,7 +59,7 @@ Install the production jar from fundamental/build/libs alongside Core. The Core 
 
 For a client check, compare signatures at close range and past 20 blocks. Try an approaching arrow and a near miss. With a second player, compare equal and unequal concealment ranks, share energy into a nearly full pool and check that bursting reveals the sender.
 
-## Aura Mastery in 1.3.0
+## Aura Mastery in 1.4.0
 
 Press K to open Attributes, Basics or Principles. Escape cancels a confirmation or closes the menu. Each level after 1 grants 5 points. Multiples of five grant 15 total instead. Existing levels count retroactively. Stamina affects passive recovery and meditation, Control reduces ongoing drain, Output strengthens Burst and Capacity adds five reserve units per point. Strength affects melee damage and mining speed. Speed affects movement. Endurance affects health and armor toughness.
 
@@ -67,7 +67,7 @@ A player's UUID determines their initial set of three to seven paths per techniq
 
 The code treats a successful transfer, a paid burst, recovery during meditation and active movement with sustained techniques as practice. The choices change the base values above. These are first-pass balance settings. No additional library is required.
 
-## Local testing in 1.3.0
+## Local testing in 1.4.0
 
 The single-player host can use these commands with or without cheats, including after opening to LAN. A guest, even an operator, has no access. Dedicated servers have no eligible player. Commands affect only the host and save immediately to the normal progression data. Use a test world.
 

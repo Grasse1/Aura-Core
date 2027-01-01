@@ -13,11 +13,11 @@ final class Rules {
     static final ForgeConfigSpec.IntValue DOUBLE=B.defineInRange("dualWeight",70,0,100000);
     static final ForgeConfigSpec.IntValue RARE=B.defineInRange("specialWeight",25,0,100000);
     static final ForgeConfigSpec.IntValue MIX=B.defineInRange("specialHybridWeight",5,0,100000);
-    static final ForgeConfigSpec.DoubleValue DAMAGE=percent("meleeDamage",5);
+    static final ForgeConfigSpec.DoubleValue DAMAGE=percent("balancedDamage",.5);
     static final ForgeConfigSpec.DoubleValue MINING=percent("mining",.02);
-    static final ForgeConfigSpec.DoubleValue SPEED=percent("movementSpeed",2.5);
-    static final ForgeConfigSpec.DoubleValue HP=percent("maximumHealth",1);
-    static final ForgeConfigSpec.DoubleValue TOUGH=percent("armorToughness",3);
+    static final ForgeConfigSpec.DoubleValue SPEED=percent("balancedSpeed",.15);
+    static final ForgeConfigSpec.DoubleValue HP=percent("balancedHealth",.5);
+    static final ForgeConfigSpec.DoubleValue TOUGH=percent("balancedToughness",.5);
     static final ForgeConfigSpec.DoubleValue DAMAGE_CAP=B.defineInRange("baseDamageCapPercent",30.0,0,100000);
     static final ForgeConfigSpec.DoubleValue SPEED_CAP=B.defineInRange("baseSpeedCapPercent",10.0,0,100000);
     static final ForgeConfigSpec SPEC=B.build();

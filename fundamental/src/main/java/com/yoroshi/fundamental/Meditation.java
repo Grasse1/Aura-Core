@@ -11,7 +11,7 @@ public final class Meditation {
 
     static float weight(int ticks) {
         float t=(float)ticks/DURATION;
-        return t*t*(3-2*t);
+        return com.yoroshi.auracore.api.AuraMotion.ease(t);
     }
 
     public static float breath(float ticks) {

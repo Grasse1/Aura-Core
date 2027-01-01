@@ -1,6 +1,7 @@
 package com.yoroshi.fundamental;
 
 import com.yoroshi.auracore.api.IAuraData;
+import com.yoroshi.auracore.api.AuraAttributes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.*;
@@ -100,6 +101,13 @@ final class Mastery {
         if(train(t,i,habit)) say(p,TECH[i]+" discovery  •  Aura Mastery");
     }
 
+    private static String gain(CompoundTag tag,String stat,double rate) {
+        int n=tag.getInt(stat);
+        double delta=AuraAttributes.effective(n+1)-AuraAttributes.effective(n);
+        return java.math.BigDecimal.valueOf(delta*rate).setScale(4,java.math.RoundingMode.HALF_UP)
+                .stripTrailingZeros().toPlainString();
+    }
+
     static CompoundTag visible(CompoundTag t) {
         var out=new CompoundTag();
         out.putInt("Points",points(t));
@@ -107,9 +115,9 @@ final class Mastery {
         out.putInt("Count",count(t));
         out.putInt("Limit",read(LIMIT));
         out.putString("BaseCaps","Outside Flow   Damage +"+read(DAMAGE_CAP)+"%   Speed +"+read(SPEED_CAP)+"%");
-        out.putString("Benefit0","Damage +"+read(DAMAGE)+"%   Mining +"+read(MINING)+"%");
-        out.putString("Benefit1","Movement speed +"+read(SPEED)+"%");
-        out.putString("Benefit2","HP +"+read(HP)+"%   Toughness +"+read(TOUGH)+"%");
+        out.putString("Benefit0","Damage +"+gain(t,"Strength",read(DAMAGE))+"%   Mining +"+read(MINING)+"%");
+        out.putString("Benefit1","Movement speed +"+gain(t,"Speed",read(SPEED))+"%");
+        out.putString("Benefit2","HP +"+gain(t,"Endurance",read(HP))+"%   Toughness +"+gain(t,"Endurance",read(TOUGH))+"%");
         for(String s:STATS) out.putInt(s,t.getInt(s));
         for(int i=0;i<6;i++) {
             int[] slots=t.getIntArray("Tree"+i).clone();
@@ -146,17 +154,14 @@ final class Mastery {
 
     static void apply(ServerPlayer p,CompoundTag t,boolean auraMode,boolean full) {
         int flow=auraMode?path(t,0):0;
-        int endurance=t.getInt("Endurance");
-        double damage=t.getInt("Strength")*read(DAMAGE)/100;
-        double speed=t.getInt("Speed")*read(SPEED)/100;
-        if(!auraMode) {
-            damage=Math.min(damage,read(DAMAGE_CAP)/100);
-            speed=Math.min(speed,read(SPEED_CAP)/100);
-        }
-        modifier(p,Attributes.ATTACK_DAMAGE,damage,true);
-        modifier(p,Attributes.MOVEMENT_SPEED,speed,true);
-        modifier(p,Attributes.MAX_HEALTH,endurance*read(HP)/100,true);
-        modifier(p,Attributes.ARMOR_TOUGHNESS,endurance*read(TOUGH)/100,true);
+        var rates=new AuraAttributes.Rates(read(DAMAGE),read(SPEED),read(HP),read(TOUGH),
+                read(DAMAGE_CAP),read(SPEED_CAP));
+        var bonus=AuraAttributes.calculate(t.getInt("Strength"),t.getInt("Speed"),
+                t.getInt("Endurance"),auraMode,rates);
+        modifier(p,Attributes.ATTACK_DAMAGE,bonus.damage(),true);
+        modifier(p,Attributes.MOVEMENT_SPEED,bonus.speed(),true);
+        modifier(p,Attributes.MAX_HEALTH,bonus.health(),true);
+        modifier(p,Attributes.ARMOR_TOUGHNESS,bonus.toughness(),true);
         modifier(p,Attributes.ATTACK_DAMAGE,flow==4?2:flow==7&&full?3:0,false);
         modifier(p,Attributes.MOVEMENT_SPEED,flow==2?.02:flow==6&&p.getHealth()<p.getMaxHealth()/2?.035:0,false);
         modifier(p,Attributes.ARMOR,flow==1?4:0,false);

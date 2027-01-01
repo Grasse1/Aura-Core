@@ -10,16 +10,22 @@ final class HealthGauge {
     }
 
     static String label(float current,float maximum) {
-        if(!(current>0) || !(maximum>0)) return "0/100";
-        if(current>=maximum) return "100/100";
-        // Reserve zero for death and 100 for true full health.
-        int units=Math.round(100f*current/maximum);
-        return Math.max(1,Math.min(99,units))+"/100";
+        if(!(maximum>0)) return "0/0";
+        // Vanilla's 20 HP maps to 100. Keep tenths while they fit beside absorption.
+        int scale=maximum<200 ? 10 : 1;
+        int max=Math.max(1,Math.round(maximum*5*scale));
+        int hp=!(current>0)?0:current>=maximum?max:
+                Math.max(1,Math.min(max-1,Math.round(current*5*scale)));
+        return number(hp,scale)+"/"+number(max,scale);
+    }
+
+    private static String number(int units,int scale) {
+        return units%scale==0 ? Integer.toString(units/scale) : units/scale+"."+units%scale;
     }
 
     static String shield(float absorption) {
         if(!(absorption>0)) return "";
-        int tenths=Math.max(1,Math.round(absorption*10));
+        int tenths=Math.max(1,Math.round(absorption*50));
         return "+"+tenths/10+(tenths%10==0?"":"."+tenths%10);
     }
 }
