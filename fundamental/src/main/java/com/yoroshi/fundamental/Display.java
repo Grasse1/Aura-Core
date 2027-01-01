@@ -1,0 +1,237 @@
+package com.yoroshi.fundamental;
+
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.*;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import org.joml.Matrix4f;
+import java.util.*;
+import static com.yoroshi.fundamental.Fundamental.*;
+
+@Mod.EventBusSubscriber(modid=ID,value=Dist.CLIENT)
+public final class Display {
+    private static final Minecraft MC=Minecraft.getInstance();
+    private static final List<KeyMapping> keys=new ArrayList<>();
+    private static View view;
+    private static boolean details;
+    private static final Map<Integer,Integer> waves=new HashMap<>();
+    private static int clock, warningUntil;
+    private static Vec3 threat;
+    private static String bearing(Vec3 pos) {
+        Vec3 dir=pos.subtract(MC.player.position()).multiply(1,0,1).normalize();
+        Vec3 look=Vec3.directionFromRotation(0,MC.player.getYRot());
+        return look.dot(dir)>0.7?"ahead":look.dot(dir)<-0.7?"behind":look.cross(dir).y>0?"left":"right";
+    }
+
+    private static void checkShots() {
+        var p=MC.player;
+        if(view==null || (view.flags()&2)==0) { threat=null; return; }
+        var center=p.getBoundingBox().getCenter();
+        for(var shot:MC.level.getEntitiesOfClass(net.minecraft.world.entity.projectile.Projectile.class,
+                p.getBoundingBox().inflate(view.senseRank()==1?8:16))) {
+            if(shot.getOwner()==p || !Practice.incoming(shot.position().subtract(center),
+                    shot.getDeltaMovement().subtract(p.getDeltaMovement()))) continue;
+            threat=shot.position();
+            warningUntil=clock+8;
+            break;
+        }
+    }
+
+    @Mod.EventBusSubscriber(modid=ID,value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.MOD)
+    public static class Bindings {
+        @SubscribeEvent
+        public static void register(RegisterKeyMappingsEvent e) {
+            String[] names={"Aura flow","Sensing","Concealment","Meditation","Burst","Transfer","Principles"};
+            String defaults="GHJMBVK";
+            for(int i=0;i<names.length;i++) {
+                var key=new KeyMapping(names[i],InputConstants.Type.KEYSYM,defaults.charAt(i),"Aura Fundamental");
+                keys.add(key);
+                e.register(key);
+            }
+        }
+    }
+
+    static void receive(View v) {
+        view=v;
+        for(var t:v.traces()) if(t.burst()) waves.putIfAbsent(t.id(),clock);
+    }
+
+    @SubscribeEvent
+    public static void leave(ClientPlayerNetworkEvent.LoggingOut e) {
+        view=null;
+        threat=null;
+        details=false;
+        waves.clear();
+    }
+
+    @SubscribeEvent
+    public static void input(TickEvent.ClientTickEvent e) {
+        if(e.phase!=TickEvent.Phase.END || MC.player==null || MC.isPaused()) return;
+        clock++;
+        checkShots();
+        waves.values().removeIf(start -> clock-start>17);
+        for(int i=0;i<keys.size();i++) while(keys.get(i).consumeClick()) {
+            if(MC.screen!=null) continue;
+            if(i==6) details=!details;
+            else NET.sendToServer(Action.values()[i]);
+        }
+    }
+
+    @SubscribeEvent
+    public static void hud(RenderGuiOverlayEvent.Post e) {
+        if(!e.getOverlay().id().equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.HOTBAR.id())
+                || MC.options.hideGui || MC.player==null || MC.player.isSpectator() || view==null) return;
+        var g=e.getGuiGraphics();
+        var data=com.yoroshi.auracore.api.AuraDataAccess.get(MC.player).resolve().orElse(null);
+        if(data==null) return;
+        var energy=data.getEnergyStorage();
+        int flags=view.flags();
+        if(flags==0 && !details && view.cooldown()==0 && energy.getEnergy()==energy.getCapacity()) return;
+        if((flags&2)!=0 && MC.player.isShiftKeyDown()) focus(g);
+        int height=details ? 112 : 37;
+        g.fill(7,7,189,height,0xC00B1422);
+        g.fill(7,7,9,height,0xFF68F6E1);
+        g.drawString(MC.font,"AURA   "+energy.getEnergy()+" / "+energy.getCapacity()
+            +(view.cooldown()>0 ? "    Burst "+view.cooldown()+"s" : ""),15,12,0xB9FFF9);
+        g.fill(15,23,180,25,0xFF234253);
+        g.fill(15,23,15+(int)(165L*energy.getEnergy()/Math.max(1,energy.getCapacity())),25,0xFF65EADA);
+        String mode=flags==8 ? "Meditating" : (flags&4)!=0 ? "Concealed" : (flags&1)!=0 ? "Flow" : "Resting";
+        g.drawString(MC.font,mode+((flags&2)!=0 ? "   /   Sensing" : ""),15,27,0xDBECFF);
+        if(details) {
+            String[] lines={"Control  "+view.level()+"    "+view.xp()+" / 100 XP",
+                view.level()<10 ? "Sense + veil at level 10" : "Sense "+view.senseRank()+"   Veil "+view.veilRank(),
+                view.level()<10?"Move with flow to train":"Sneak to focus while sensing", "Stand still to meditate",
+                "Burst   25 aura   /   5 blocks","Transfer   up to 15 aura"};
+            for(int i=0;i<lines.length;i++) g.drawString(MC.font,lines[i],15,42+i*11,i==0?0x70E8EF:0xBFCDDE);
+        }
+        if((flags&2)==0) return;
+        int highest=0;
+        String alert="";
+        for(var t:view.traces()) {
+            var entity=MC.level.getEntity(t.id());
+            if(entity==null || t.pressure()<=highest) continue;
+            highest=t.pressure();
+            String side=bearing(entity.position());
+            alert=(highest==2?"Overwhelming":"Stronger")+"  /  "+side+"  /  "+Math.round(entity.distanceTo(MC.player))+" m";
+        }
+        if(threat!=null && clock<warningUntil) {
+            String label=view.senseRank()==1?"Danger":"Incoming projectile";
+            g.drawCenteredString(MC.font,label+"  /  "+bearing(threat),g.guiWidth()/2,g.guiHeight()-80,0xFFBA72);
+        }
+        if(highest>0) g.drawCenteredString(MC.font,alert,g.guiWidth()/2,g.guiHeight()-66,highest==2?0xFF9675:0xF8D38D);
+    }
+
+    // Top-down sensory field. Forward is up, radial distance is compressed.
+    private static void focus(net.minecraft.client.gui.GuiGraphics g) {
+        int w=g.guiWidth(), h=g.guiHeight();
+        g.fill(0,0,w,h,0xEA010107);
+        Vec3 front=Vec3.directionFromRotation(0,MC.player.getYRot());
+        double range=Practice.range(view.senseRank());
+        for(var t:view.traces()) {
+            var entity=MC.level.getEntity(t.id());
+            if(entity==null || entity==MC.player || !entity.isAlive()) continue;
+            Vec3 d=entity.position().subtract(MC.player.position()).multiply(1,0,1);
+            double scale=0.39*Math.min(w,h)/Math.sqrt(range*Math.max(1,d.length()));
+            int x=w/2-(int)Math.round(front.cross(d).y*scale);
+            int y=h/2-(int)Math.round(front.dot(d)*scale);
+            boolean powerful=t.pressure()>0;
+            float pulse=(float)Math.sin(clock*(powerful?0.12:0.24)+t.id());
+            int size=(int)((5+3*t.pressure()+pulse)*(1.35-0.65*Math.min(1,d.length()/range)));
+            int color=powerful?0xE457FF:t.pressure()<0?0x66A4E8:0xBDFF49;
+            star(g,x,y,Math.max(2,size),color,powerful);
+        }
+        g.drawCenteredString(MC.font,"^",w/2,h/2-3,0xFFFFFF);
+        g.drawCenteredString(MC.font,"AHEAD",w/2,8,0xA7C0D7);
+    }
+
+    private static void star(net.minecraft.client.gui.GuiGraphics g,int x,int y,int r,int color,boolean round) {
+        for(int i=0;i<3;i++) {
+            int radius=Math.max(1,i==0?r:i==1?r/2:r/4);
+            int tint=i==2?0xFFFFFFFF:color|(i==0?0x44000000:0xCA000000);
+            for(int row=-radius;row<=radius;row++) {
+                int half=(int)Math.sqrt(radius*radius-row*row);
+                g.fill(x-half,y+row,x+half+1,y+row+1,tint);
+            }
+        }
+        int rays=round?16:8;
+        for(int i=0;i<rays;i++) {
+            double angle=i*2*Math.PI/rays+clock*0.013;
+            int length=round?r+i%3:r*2;
+            for(int j=1;j<=length;j++) {
+                int u=x+(int)Math.round(j*Math.cos(angle)), v=y+(int)Math.round(j*Math.sin(angle));
+                g.fill(u,v,u+1,v+1,(j<=r/2?0xFFFFFF:color)|((255-j*240/length)<<24));
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void draw(RenderLevelStageEvent e) {
+        if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES || view==null || MC.level==null
+                || MC.player==null || MC.player.isSpectator()) return;
+        var buffers=MC.renderBuffers().bufferSource();
+        var type=RenderType.lightning();
+        var out=buffers.getBuffer(type);
+        var pose=e.getPoseStack();
+        float time=clock+e.getPartialTick();
+        for(var t:view.traces()) {
+            var entity=MC.level.getEntity(t.id());
+            if(entity==null || !entity.isAlive()) continue;
+            boolean self=entity==MC.player && MC.options.getCameraType().isFirstPerson();
+            var delta=entity.getPosition(e.getPartialTick()).subtract(e.getCamera().getPosition());
+            pose.pushPose();
+            pose.translate(delta.x,delta.y,delta.z);
+            var matrix=pose.last().pose();
+            boolean far=delta.lengthSqr()>400;
+            float radius=entity.getBbWidth()*0.62f+0.09f;
+            float height=entity.getBbHeight();
+            int color=t.pressure()==2?0xFF785C:t.pressure()==1?0xFFD178:t.pressure()<0?0x91AFCA:0x59EEDF;
+            if(!self) {
+                int count=far?3:t.pressure()==2?24:t.pressure()<0?7:15;
+                for(int i=0;i<count;i++) {
+                    double a=i*2.4+time*0.019+t.id();
+                    float phase=(time*0.028f+i*0.618f)%1;
+                    float y=phase*height;
+                    float length=height*(far?0.08f:0.33f)*(1-phase);
+                    float width=radius*(far?0.045f:0.16f)*(1-phase);
+                    float x=(float)Math.cos(a)*radius, z=(float)Math.sin(a)*radius;
+                    int alpha=(int)((far?62:145)*Math.sin(phase*Math.PI));
+                    float bend=(float)Math.sin(a*3+time*0.15)*width;
+                    float dx=width*(float)Math.sin(a), dz=width*(float)Math.cos(a);
+                    point(out,matrix,x,y,z,color,0);
+                    point(out,matrix,x-dx,y+length*.32f,z+dz,color,alpha);
+                    point(out,matrix,x+bend,y+length,z,color,0);
+                    point(out,matrix,x+dx,y+length*.32f,z-dz,color,alpha);
+                }
+                if(!far) ring(out,matrix,radius,0.025f,0.04f,color,90);
+            }
+            if(waves.containsKey(t.id())) {
+                float progress=Math.min(1,(time-waves.get(t.id()))/15);
+                ring(out,matrix,progress*5,0.17f,0.12f,0xDAFFFF,(int)(225*(1-progress)));
+            }
+            pose.popPose();
+        }
+        buffers.endBatch(type);
+    }
+
+    private static void ring(VertexConsumer out, Matrix4f m,float r,float w,float y,int color,int alpha) {
+        for(int i=0;i<40;i++) {
+            double a=i*Math.PI/20,b=(i+1)*Math.PI/20;
+            for(int j=0;j<4;j++) {
+                double angle=j<2?a:b;
+                float radius=j==0||j==3?r:r+w;
+                point(out,m,(float)Math.cos(angle)*radius,y,(float)Math.sin(angle)*radius,color,alpha);
+            }
+        }
+    }
+
+    private static void point(VertexConsumer out,Matrix4f m,float x,float y,float z,int c,int a) {
+        out.vertex(m,x,y,z).color(c>>16,(c>>8)&255,c&255,a).endVertex();
+    }
+}

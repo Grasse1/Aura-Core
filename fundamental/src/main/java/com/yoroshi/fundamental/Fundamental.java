@@ -1,0 +1,44 @@
+package com.yoroshi.fundamental;
+
+import java.util.*;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.network.*;
+import net.minecraftforge.network.simple.SimpleChannel;
+
+@Mod(Fundamental.ID)
+public final class Fundamental {
+    static final String ID = "aurafundamental";
+    static final SimpleChannel NET = NetworkRegistry.newSimpleChannel(
+        new ResourceLocation(ID,"practice"), () -> "1", "1"::equals, "1"::equals);
+
+    enum Action { FLOW, SENSE, VEIL, REST, BURST, GIVE }
+    record Trace(int id, int pressure, boolean burst) {}
+    record View(int level, int xp, int flags, int senseRank, int veilRank, int cooldown, List<Trace> traces) {
+        void write(FriendlyByteBuf b) {
+            b.writeVarInt(level).writeVarInt(xp).writeByte(flags).writeByte(senseRank)
+                .writeByte(veilRank);
+            b.writeVarInt(cooldown);
+            b.writeCollection(traces, (buf,t) ->
+                buf.writeVarInt(t.id).writeByte(t.pressure).writeBoolean(t.burst));
+        }
+        static View read(FriendlyByteBuf b) {
+            return new View(b.readVarInt(), b.readVarInt(), b.readUnsignedByte(), b.readUnsignedByte(),
+                b.readUnsignedByte(), b.readVarInt(),
+                b.readList(buf -> new Trace(buf.readVarInt(), buf.readByte(), buf.readBoolean())));
+        }
+    }
+
+    public Fundamental() {
+        NET.messageBuilder(Action.class,0,NetworkDirection.PLAY_TO_SERVER)
+            .encoder((a,b) -> b.writeEnum(a)).decoder(b -> b.readEnum(Action.class))
+            .consumerMainThread((a,c) -> Practice.act(c.get().getSender(),a)).add();
+        NET.messageBuilder(View.class,1,NetworkDirection.PLAY_TO_CLIENT)
+            .encoder(View::write).decoder(View::read)
+            .consumerMainThread((v,c) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                () -> () -> Display.receive(v))).add();
+    }
+}
