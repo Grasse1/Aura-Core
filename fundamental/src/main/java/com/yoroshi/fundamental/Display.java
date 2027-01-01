@@ -24,6 +24,7 @@ public final class Display {
     private static final Map<Integer,Integer> waves=new HashMap<>();
     private static final Map<UUID,Integer> settling=new HashMap<>();
     public static float meditation(net.minecraft.world.entity.LivingEntity player) {
+        if(player.getDeltaMovement().horizontalDistanceSqr()>.0001) return 0;
         return Meditation.weight(settling.getOrDefault(player.getUUID(),0));
     }
 

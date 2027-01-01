@@ -51,7 +51,7 @@ public class MasteryTests {
             }
             h.assertTrue(!train(t,2,1) && stage(t,2)==0,"Early sensing");
         }
-        h.assertTrue(sizes.equals(Set.of(3,4,5,6,7)),"Unexpected sizes");
+        h.assertTrue(sizes.equals(Set.of(3,4,5,6,7,8)),"Unexpected sizes");
         h.succeed();
     }
 
@@ -69,7 +69,7 @@ public class MasteryTests {
             for(int j=0;j<count;j++) train(t,i,ids[1]);
             h.assertTrue(t.getInt("Seen"+i)==2 && !choose(d,i,0),"Habit or hidden slot check");
             for(int j=0;j<45;j++) train(t,i,ids[0]);
-            h.assertTrue(!choose(d,i,-1) && !choose(d,i,7),"Invalid slot");
+            h.assertTrue(!choose(d,i,-1) && !choose(d,i,8),"Invalid slot");
             h.assertTrue(choose(d,i,1) && choose(d,i,0) && !choose(d,i,1),"Permanent choice bypass");
         }
         h.assertTrue(t.getInt("PathSpent")==390,"Path prices");
@@ -178,8 +178,8 @@ public class MasteryTests {
         act(p,Fundamental.Action.FLOW);
         p.tickCount=1;
         session(p).update(p,d);
-        h.assertTrue(Math.abs(p.getAttributeValue(Attributes.ATTACK_DAMAGE)-damage*1.5)<.001,"Flow damage");
-        h.assertTrue(Math.abs(p.getAttributeValue(Attributes.MOVEMENT_SPEED)-speed*1.15)<.001,"Flow speed");
+        h.assertTrue(Math.abs(p.getAttributeValue(Attributes.ATTACK_DAMAGE)-damage*1.52)<.001,"Flow damage");
+        h.assertTrue(Math.abs(p.getAttributeValue(Attributes.MOVEMENT_SPEED)-speed*1.16)<.001,"Flow speed");
         d.getEnergyStorage().extract(100,false);
         p.tickCount=2;
         session(p).update(p,d);

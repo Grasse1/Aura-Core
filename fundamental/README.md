@@ -74,7 +74,7 @@ For a client check, compare signatures at close range and past 20 blocks. Try an
 
 Press K for Attributes and Aura Types. Press N for Basics and Principles. Escape cancels a confirmation or closes the menu. Each level after 1 grants 10 points. Multiples of five grant 30 total instead. Existing levels count retroactively. Stamina affects passive recovery and meditation, Control reduces ongoing drain, Output strengthens Burst and Capacity adds five reserve units per point. Strength affects melee damage and mining speed. Speed affects movement. Endurance affects health and armor toughness.
 
-Each technique has 3–7 randomized paths, plus a new eighth Principle added without replacing existing discoveries. Purchase I, II and III for 5, 10 and 15 attribute points. At III, practice reveals hidden options. Permanent purchases cost 25, 40, 55 and 70 points per technique. Three or four options allow two purchases, five or six allow three, and seven or more allow four. All purchased effects apply together.
+Each technique has 3–8 options including its new Principle. Existing discoveries stay in place. Purchase I, II and III for 5, 10 and 15 attribute points. At III, practice reveals hidden options. Permanent purchases cost 25, 40, 55 and 70 points per technique. Three or four options allow two purchases, five or six allow three, and seven or more allow four. All purchased effects apply together.
 
 ## Technique rework in 1.9.0
 
@@ -89,7 +89,7 @@ The six Basics now have clearer rank progression and new cross-technique Princip
 | Burst | Ranks improve shockwave force. | Aftershock expands the release radius. |
 | Transfer | Ranks increase transfer amount. | Long Tether extends transfer reach. |
 
-Control now contributes directly to sustained-technique efficiency. Its contribution combines with Aura aptitude and purchased Principles, with a hard upper bound on the drain reduction. Fractional savings carry forward correctly, and sustained techniques can never become completely free. The HUD lists all simultaneously active techniques instead of hiding Flow when Concealment is also active.
+Control reduces sustained drain by up to 70% with diminishing returns. Each technique has its own 85% total discount cap. Adaptive Flow applies only while combining techniques. Its contribution combines with Aura aptitude and purchased Principles, with a hard upper bound on the drain reduction. Fractional savings carry forward correctly, and sustained techniques can never become completely free. The HUD lists all simultaneously active techniques instead of hiding Flow when Concealment is also active.
 
 Existing characters receive the eighth hidden Principle slot on migration. Previously discovered paths and purchased paths are preserved. The new slot is hidden until discovered through normal technique practice.
 

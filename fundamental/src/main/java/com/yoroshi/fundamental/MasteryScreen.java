@@ -107,7 +107,7 @@ final class MasteryScreen extends Screen {
             int slot=i,id=tree[i];
             boolean owned=id>0 && has(state,tech,id);
             String name=id==0?"???":PATHS[tech][id-1];
-            button(209,branchY(i,tree.length),93,(owned?"§b+ ":"")+name,
+            button(209,branchY(i,tree.length),93,(owned?"§b+ ":"")+font.plainSubstrByWidth(name,owned?77:87),
                 id>0 && !owned && rank==3 && count(state,tech)<limit(tree.length) && free>=price,
                 ()->confirm(new Choice(tech,slot,price),name,EFFECT[tech][id-1]));
         }
@@ -117,7 +117,7 @@ final class MasteryScreen extends Screen {
         return slot<0?(state.getInt("Stage"+technique)+1)*5:state.getInt("Cost"+technique);
     }
 
-    private int branchY(int slot,int total) { return 119+19*slot-19*(total-1)/2; }
+    private int branchY(int slot,int total) { return 119+18*slot-18*(total-1)/2; }
 
     private void text(GuiGraphics g,int u,int v,String s,int color) {
         g.drawString(font,s,x+u,y+v,color);

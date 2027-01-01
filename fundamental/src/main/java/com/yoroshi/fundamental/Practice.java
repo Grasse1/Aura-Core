@@ -21,7 +21,8 @@ import static com.yoroshi.fundamental.Mastery.*;
 public final class Practice {
     static final int FLOW=1, SENSE=2, VEIL=4, REST=8;
     private static final Map<Player,Practice> sessions = new WeakHashMap<>();
-    private int flags, debounce, burstTicks;
+    private int flags, burstTicks;
+    private final int[] debounce=new int[Action.values().length];
     private Vec3 last, anchor, meditationLast;
     private View sent;
     private int restTime;
@@ -65,6 +66,23 @@ public final class Practice {
     static int rank(CompoundTag tag,String key) { return stage(tag,key.equals("Sense")?2:3); }
     static int range(int rank) { return rank>=3?125:25*rank; }
     static boolean hidden(int sensing, int veil) { return veil > 0 && veil >= sensing; }
+
+    static double savingsFor(CompoundTag tag,int flags,boolean sprint,double aptitude) {
+        double base=Math.max(0,aptitude)+.70*Math.tanh(.025*Math.max(0,tag.getInt("Control")));
+        boolean flow=(flags&FLOW)!=0, sense=(flags&SENSE)!=0, veil=(flags&VEIL)!=0;
+        double saved=0;
+        if(flow) {
+            double bonus=.04*Math.max(0,stage(tag,0)-1)+(has(tag,0,3)?.15:0);
+            if((sense || veil) && has(tag,0,8)) bonus+=.10;
+            saved+=Math.min(.85,base+bonus);
+        }
+        if(sense) saved+=Math.min(.85,base+(has(tag,2,6)?.15:0));
+        if(veil) {
+            double bonus=(has(tag,3,4)?.15:0)+(flow && has(tag,3,8)?.10:0);
+            saved+=(sprint?2:1)*Math.min(.85,base+bonus);
+        }
+        return saved;
+    }
 
     static int toggleFlow(int flags,boolean veiledFlow) {
         if((flags&FLOW)==0) {
@@ -111,8 +129,8 @@ public final class Practice {
     static void act(ServerPlayer p,Action action) {
         if (p==null || !p.isAlive() || p.isSpectator()) return;
         var state=session(p);
-        if (state.debounce>0) return;
-        state.debounce=4;
+        if (state.debounce[action.ordinal()]>0) return;
+        state.debounce[action.ordinal()]=4;
         AuraDataAccess.withData(p,d -> state.perform(p,d,action));
     }
 
@@ -245,7 +263,7 @@ public final class Practice {
         seed(tag,p.getUUID());
         AuraTypes.bindProfile(d,tag);
         var energy=d.getEnergyStorage();
-        if (debounce>0) debounce--;
+        for(int i=0;i<debounce.length;i++) if(debounce[i]>0) debounce[i]--;
         if (burstTicks>0) burstTicks--;
         Concealment.tick(tag);
         if (tag.getInt("Recovery")>0) tag.putInt("Recovery",tag.getInt("Recovery")-1);
@@ -287,16 +305,8 @@ public final class Practice {
             int cost=Integer.bitCount(flags & (FLOW|SENSE|VEIL));
             if ((flags&VEIL)!=0 && p.isSprinting()) cost++;
             if (cost>0) {
-                double efficiency=tag.getInt("Control")*.005
-                    +AuraProfile.scan(d).map(AuraProfile::efficiency).orElse(0.0);
-                if((flags&FLOW)!=0) efficiency+=.04*(stage(tag,0)-1);
-                if((flags&FLOW)!=0 && has(tag,0,3)) efficiency+=.15;
-                if((flags&SENSE)!=0 && has(tag,2,6)) efficiency+=.15;
-                if((flags&VEIL)!=0 && has(tag,3,4)) efficiency+=.15;
-                if((flags&FLOW)!=0 && (flags&VEIL)!=0 && has(tag,3,8)) efficiency+=.10;
-                if((flags&FLOW)!=0 && has(tag,0,8)) efficiency+=.10;
-                // Control and Principles can reduce drain, but never make sustained Aura free.
-                savings+=cost*Math.min(.85,Math.max(0,efficiency));
+                savings+=savingsFor(tag,flags,p.isSprinting(),
+                    AuraProfile.scan(d).map(AuraProfile::efficiency).orElse(0.0));
                 int discount=Math.min(cost,(int)Math.floor(savings));
                 savings-=discount;
                 energy.extract(cost-discount,false);
@@ -317,7 +327,7 @@ public final class Practice {
                 energy.receive(gain+stamina/5+(p.tickCount/20%5<stamina%5?1:0),false);
             }
             if((flags&VEIL)!=0 && !moving && p.isShiftKeyDown() && tag.getInt("Exposure")==0)
-                practice(p,tag,3,habit(p,energy));
+                practice(p,tag,3,8);
             if (moving && flags!=0 && flags!=REST) {
                 int habit=habit(p,energy);
                 if((flags&FLOW)!=0) practice(p,tag,0,habit);
