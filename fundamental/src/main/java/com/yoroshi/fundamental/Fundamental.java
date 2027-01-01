@@ -13,24 +13,28 @@ import net.minecraftforge.network.simple.SimpleChannel;
 public final class Fundamental {
     static final String ID = "aurafundamental";
     static final SimpleChannel NET = NetworkRegistry.newSimpleChannel(
-        new ResourceLocation(ID,"practice"), () -> "8", "8"::equals, "8"::equals);
+        new ResourceLocation(ID,"practice"), () -> "9", "9"::equals, "9"::equals);
 
     enum Action { FLOW, SENSE, VEIL, REST, BURST, GIVE }
-    record Trace(int id, int pressure, boolean burst, int rgb, int light, boolean familiar) {}
+    record Trace(int id, int pressure, boolean burst, int rgb, int light, boolean familiar, boolean faint) {
+        Trace(int id,int pressure,boolean burst,int rgb,int light,boolean familiar) {
+            this(id,pressure,burst,rgb,light,familiar,false);
+        }
+    }
     record View(int level, int xp, int flags, int senseRank, int veilRank, int cooldown, List<Trace> traces, List<UUID> seated, net.minecraft.nbt.CompoundTag mastery) {
         void write(FriendlyByteBuf b) {
             b.writeVarInt(level).writeVarInt(xp).writeByte(flags).writeByte(senseRank)
                 .writeByte(veilRank);
             b.writeVarInt(cooldown);
             b.writeCollection(traces, (buf,t) ->
-                buf.writeVarInt(t.id).writeByte(t.pressure).writeBoolean(t.burst).writeInt(t.rgb).writeByte(t.light).writeBoolean(t.familiar));
+                buf.writeVarInt(t.id).writeByte(t.pressure).writeBoolean(t.burst).writeInt(t.rgb).writeByte(t.light).writeBoolean(t.familiar).writeBoolean(t.faint));
             b.writeCollection(seated, FriendlyByteBuf::writeUUID);
             b.writeNbt(mastery);
         }
         static View read(FriendlyByteBuf b) {
             return new View(b.readVarInt(), b.readVarInt(), b.readUnsignedByte(), b.readUnsignedByte(),
                 b.readUnsignedByte(), b.readVarInt(),
-                b.readList(buf -> new Trace(buf.readVarInt(), buf.readByte(), buf.readBoolean(),buf.readInt(),buf.readUnsignedByte(),buf.readBoolean())), b.readList(FriendlyByteBuf::readUUID), b.readNbt());
+                b.readList(buf -> new Trace(buf.readVarInt(), buf.readByte(), buf.readBoolean(),buf.readInt(),buf.readUnsignedByte(),buf.readBoolean(),buf.readBoolean())), b.readList(FriendlyByteBuf::readUUID), b.readNbt());
         }
     }
 

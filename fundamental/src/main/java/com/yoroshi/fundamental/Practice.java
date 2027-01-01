@@ -28,6 +28,18 @@ public final class Practice {
     private double savings;
     private boolean stationary;
     private int veilPower;
+    private Vec3 lastStep;
+
+    @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    public static void damage(net.minecraftforge.event.entity.living.LivingDamageEvent event) {
+        if(!(event.getAmount()>0)) return;
+        if(event.getEntity() instanceof ServerPlayer hit) expose(hit,30);
+        if(event.getSource().getEntity() instanceof ServerPlayer attacker) expose(attacker,60);
+    }
+
+    private static void expose(ServerPlayer p,int ticks) {
+        AuraDataAccess.withData(p,d -> Concealment.expose(stats(d),ticks));
+    }
     private boolean appliedFlow;
 
 
@@ -102,7 +114,11 @@ public final class Practice {
         switch(action) {
             case FLOW -> flags=(flags ^ FLOW) & ~(REST|VEIL);
             case SENSE -> flags=(flags ^ SENSE) & ~REST;
-            case VEIL -> flags=(flags ^ VEIL) & ~(FLOW|REST);
+            case VEIL -> {
+                flags=(flags ^ VEIL) & ~(FLOW|REST);
+                veilPower=rank(tag,"Veil");
+                say(p,(flags&VEIL)!=0?"Concealment active":"Concealment released");
+            }
             case REST -> {
                 flags=flags==REST ? 0 : REST;
                 anchor=p.position();
@@ -123,6 +139,7 @@ public final class Practice {
                 }
                 if(has(tag,4,3)) reflect(p);
                 burstTicks=15;
+                Concealment.expose(tag,60);
                 for (var target:p.level().getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(radius),
                         t -> t!=p && t.isAlive() && !t.isSpectator() && !p.isAlliedTo(t)
                             && p.distanceToSqr(t)<=radius*radius && p.hasLineOfSight(t)
@@ -151,6 +168,7 @@ public final class Practice {
                     if(has(tag,5,7) && e.getEnergy()>e.getCapacity()*.75) limit+=13;
                     int n=transfer(e,dest,limit);
                     if(n>0) {
+                        Concealment.expose(tag,20);
                         practice(p,tag,5,habit(p,e));
                         if(has(tag,5,2) && n>=10) target.heal(.5f);
                     }
@@ -201,21 +219,31 @@ public final class Practice {
         var energy=d.getEnergyStorage();
         if (debounce>0) debounce--;
         if (burstTicks>0) burstTicks--;
+        Concealment.tick(tag);
         if (tag.getInt("Recovery")>0) tag.putInt("Recovery",tag.getInt("Recovery")-1);
         if (flags==REST && (p.position().distanceToSqr(anchor)>(has(tag,1,2)?.49:.04) || p.hurtTime>0 || p.isPassenger() || p.isSwimming() || p.isSleeping() || p.isFallFlying())) flags=0;
         if(flags!=REST) restTime=0;
-        if(p.tickCount%5==0) {
-            boolean boosted=has(tag,3,1)&&stationary || has(tag,3,2)&&!p.isSprinting()&&!stationary
-                || has(tag,3,3)&&p.level().getMaxLocalRawBrightness(p.blockPosition())<7
-                || has(tag,3,5)&&p.level().isNight() || has(tag,3,6)&&p.isShiftKeyDown()
-                || has(tag,3,7)&&p.getHealth()<p.getMaxHealth()/2;
-            veilPower=rank(tag,"Veil")+(boosted?1:0);
+        if((flags&VEIL)!=0) {
+            boolean still=lastStep!=null && p.position().distanceToSqr(lastStep)<.0001;
+            lastStep=p.position();
+            int bonus=0;
+            if(has(tag,3,1)&&still) bonus++;
+            if(has(tag,3,2)&&!still&&!p.isSprinting()) bonus++;
+            if(has(tag,3,3)&&p.level().getMaxLocalRawBrightness(p.blockPosition())<7) bonus++;
+            if(has(tag,3,5)&&p.level().isNight()) bonus++;
+            if(has(tag,3,6)&&p.isShiftKeyDown()) bonus++;
+            if(has(tag,3,7)&&p.getHealth()<p.getMaxHealth()/2) bonus++;
+            veilPower=Concealment.power(rank(tag,"Veil"),p.isSprinting(),p.isShiftKeyDown(),bonus);
+        } else {
+            lastStep=null;
+            veilPower=0;
         }
         if (p.tickCount%20==0) {
             boolean moving=last!=null && last.distanceToSqr(p.position())>1 && !p.isPassenger();
             stationary=!moving;
             last=p.position();
             int cost=Integer.bitCount(flags & (FLOW|SENSE|VEIL));
+            if ((flags&VEIL)!=0 && p.isSprinting()) cost++;
             if (cost>0) {
                 savings+=cost*AuraProfile.scan(d).map(AuraProfile::efficiency).orElse(0.0);
                 if((flags&FLOW)!=0) savings+=.08*(stage(tag,0)-1);
@@ -223,8 +251,8 @@ public final class Practice {
                 if((flags&FLOW)!=0 && has(tag,0,3)) savings+=.35;
                 if((flags&SENSE)!=0 && has(tag,2,6)) savings+=.35;
                 if((flags&VEIL)!=0 && has(tag,3,4)) savings+=.35;
-                int discount=(int)savings;
-                savings-=discount;
+                int discount=Math.min(cost,(int)savings);
+                savings-=Math.floor(savings);
                 energy.extract(cost-discount,false);
                 if (energy.getEnergy()==0) { flags=0; say(p,"Aura exhausted"); }
             } else {
@@ -242,17 +270,19 @@ public final class Practice {
                 int stamina=tag.getInt("Stamina");
                 energy.receive(gain+stamina/5+(p.tickCount/20%5<stamina%5?1:0),false);
             }
+            if((flags&VEIL)!=0 && !moving && p.isShiftKeyDown() && tag.getInt("Exposure")==0)
+                practice(p,tag,3,habit(p,energy));
             if (moving && flags!=0 && flags!=REST) {
                 int habit=habit(p,energy);
                 if((flags&FLOW)!=0) practice(p,tag,0,habit);
                 if((flags&SENSE)!=0) practice(p,tag,2,habit);
-                if((flags&VEIL)!=0) practice(p,tag,3,habit);
+                if((flags&VEIL)!=0 && tag.getInt("Exposure")==0) practice(p,tag,3,habit);
                 int before=level(tag);
                 AuraProfile.trainSecond(d);
                 if(before<MAX_LEVEL) setXP(tag,(long)tag.getInt("Practice")+Rules.read(Rules.XP));
                 if ((flags&SENSE)!=0) tag.putInt("Sense",tag.getInt("Sense")+1);
                 if ((flags&VEIL)!=0) tag.putInt("Veil",tag.getInt("Veil")+1);
-                if (before!=level(tag)) say(p,level(tag)==10 ? "Sensing and Concealment unlocked"
+                if (before!=level(tag)) say(p,level(tag)==10 ? "Sensing and Concealment available in Technique Paths"
                     : level(tag)==11 ? "Aura awakened" : "Aura Mastery "+level(tag));
             }
         }
@@ -265,8 +295,13 @@ public final class Practice {
         }
         if (p.tickCount%5!=0 || p instanceof FakePlayer) return;
         if(p.tickCount%10==0) observe(p,tag);
+        var snapshot=AuraTypes.snapshot(p,tag);
+        if((flags&VEIL)!=0) {
+            snapshot.putInt("VeilPower",veilPower);
+            snapshot.putInt("ExposedSeconds",(tag.getInt("Exposure")+19)/20);
+        }
         var view=new View(level(tag),tag.getInt("Practice")%100,flags,Math.min(3,rank(tag,"Sense")),
-            rank(tag,"Veil"),(tag.getInt("Recovery")+19)/20,scan(p,tag),seatedNear(p),AuraTypes.snapshot(p,tag));
+            rank(tag,"Veil"),(tag.getInt("Recovery")+19)/20,scan(p,tag),seatedNear(p),snapshot);
         if (!view.equals(sent)) {
             NET.send(PacketDistributor.PLAYER.with(() -> p),view);
             sent=view;
@@ -348,7 +383,17 @@ public final class Practice {
                 var data=AuraDataAccess.get(other).resolve().orElse(null);
                 if (data==null) continue;
                 var their=stats(data);
-                if (!burst && (state.flags&VEIL)!=0 && hidden(skill+(skill>0 && has(tag,2,4)?1:0),Math.max(state.veilPower,rank(their,"Veil")))) continue;
+                if(!burst && (state.flags&VEIL)!=0) {
+                    int penetration=skill+(skill>0 && has(tag,2,4)?1:0);
+                    var reading=Concealment.read(penetration,state.veilPower,
+                            p.distanceToSqr(other),their.getInt("Exposure"));
+                    if(reading==Concealment.Reading.HIDDEN) continue;
+                    if(reading==Concealment.Reading.TRACE) {
+                        result.add(new Trace(t.getId(),0,false,Concealment.TRACE_COLOR,
+                                Concealment.TRACE_LIGHT,false,true));
+                        continue;
+                    }
+                }
                 strength=AuraSignal.player(level(their),(state.flags&FLOW)!=0);
             } else if (!aware && skill==0) continue;
             double ratio=strength/observer;

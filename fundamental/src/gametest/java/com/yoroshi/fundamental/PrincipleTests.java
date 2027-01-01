@@ -108,7 +108,7 @@ public class PrincipleTests {
     public static void sync(GameTestHelper h) {
         var buf=new FriendlyByteBuf(Unpooled.buffer());
         try {
-            var v=new View(13,90,3,4,1,5,List.of(new Trace(404,-1,false,0x55CCFF,36,false),new Trace(10,2,true,0xABBCCD,245,true)),List.of(UUID.randomUUID()),Mastery.visible(new net.minecraft.nbt.CompoundTag()));
+            var v=new View(13,90,3,4,1,5,List.of(new Trace(404,-1,false,0x55CCFF,36,false),new Trace(10,2,true,0xABBCCD,245,true),new Trace(8,0,false,Concealment.TRACE_COLOR,20,false,true)),List.of(UUID.randomUUID()),Mastery.visible(new net.minecraft.nbt.CompoundTag()));
             v.write(buf);
             h.assertTrue(v.equals(View.read(buf)) && !buf.isReadable(),"Packet mismatch");
         } finally { buf.release(); }

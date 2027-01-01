@@ -119,15 +119,26 @@ public final class Display {
         int flags=view.flags();
         if(flags==0 && view.cooldown()==0 && energy.getEnergy()==energy.getCapacity()) return;
         if((flags&2)!=0 && MC.player.isShiftKeyDown()) focus(g);
-        int height=37;
+        int height=(flags&4)!=0?51:37;
         g.fill(7,7,189,height,0xC00B1422);
         g.fill(7,7,9,height,0xFF68F6E1);
         g.drawString(MC.font,"AURA   "+energy.getEnergy()+" / "+energy.getCapacity()
             +(view.cooldown()>0 ? "    Burst "+view.cooldown()+"s" : ""),15,12,0xB9FFF9);
         g.fill(15,23,180,25,0xFF234253);
         g.fill(15,23,15+(int)(165L*energy.getEnergy()/Math.max(1,energy.getCapacity())),25,0xFF65EADA);
-        String mode=flags==8 ? "Meditating" : (flags&4)!=0 ? "Concealed" : (flags&1)!=0 ? "Flow" : "Resting";
+        String mode=flags==8 ? "Meditating" : (flags&4)!=0 ? "Concealment" : (flags&1)!=0 ? "Flow" : "Resting";
         g.drawString(MC.font,mode+((flags&2)!=0 ? "   /   Sense "+"I".repeat(view.senseRank()) : ""),15,27,0xDBECFF);
+        if((flags&4)!=0) {
+            int power=view.mastery().getInt("VeilPower");
+            int left=view.mastery().getInt("ExposedSeconds");
+            int tint=left>0?0xFF907A:power==0?0xFFCD72:0x9DF4DE;
+            String status=left>0?"Exposed  "+left+"s":power==0?"Leaking":"Veil  "+"I".repeat(view.veilRank());
+            g.drawString(MC.font,status,15,39,tint);
+            for(int i=0;i<5;i++) {
+                int x=104+i*15;
+                g.fill(x,41,x+12,45,left==0 && i<power?0xFF000000|tint:0xFF344158);
+            }
+        }
         if(flags==8) {
             int span=8+Math.round(5*Meditation.breath(clock));
             g.fill(160-span,31,161+span,33,0xFF89F6DC);
@@ -162,6 +173,10 @@ public final class Display {
             double scale=0.39*Math.min(w,h)/Math.sqrt(range*Math.max(1,d.length()));
             int x=w/2-(int)Math.round(front.cross(d).y*scale);
             int y=h/2-(int)Math.round(front.dot(d)*scale);
+            if(t.faint()) {
+                star(g,x,y,2,Concealment.TRACE_COLOR,false);
+                continue;
+            }
             boolean powerful=t.pressure()>0;
             float pulse=(float)Math.sin(clock*(powerful?0.12:0.24)+t.id());
             int size=(int)((3+t.light()*.060+0.45*pulse)*(1.35-0.65*Math.min(1,d.length()/range)));
@@ -220,7 +235,7 @@ public final class Display {
             int color=AuraSignal.brighten(t.rgb(),t.light());
             float glow=t.light()/255f;
             if(!self) {
-                int count=far?2+t.light()/30:5+t.light()/11;
+                int count=t.faint()?2:far?2+t.light()/30:5+t.light()/11;
                 for(int i=0;i<count;i++) {
                     double a=i*2.4+time*0.019+t.id();
                     float phase=(time*0.028f+i*0.618f)%1;
@@ -236,7 +251,7 @@ public final class Display {
                     point(out,matrix,x+bend,y+length,z,color,0);
                     point(out,matrix,x+dx,y+length*.32f,z-dz,color,alpha);
                 }
-                if(!far) ring(out,matrix,radius,0.025f,0.04f,color,50+t.light()/2);
+                if(!far && !t.faint()) ring(out,matrix,radius,0.025f,0.04f,color,50+t.light()/2);
                 if(t.light()>=80) {
                     // A camera-facing corona above the silhouette, even on tiny distant mobs.
                     pose.pushPose();

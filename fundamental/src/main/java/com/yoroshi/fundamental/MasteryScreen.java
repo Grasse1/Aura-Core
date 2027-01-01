@@ -93,7 +93,14 @@ final class MasteryScreen extends Screen {
             String label="I".repeat(r)+(rank>=r?"  +":"  "+fee+" pts");
             button(102,88+25*(r-1),92,label,!locked && rank+1==r &&
                 free+(tech==0?state.getInt("Reserve"):0)>=fee,()->
-                confirm(new Choice(tech,-step,fee),TECH[tech]+" "+"I".repeat(step),"Technique rank"));
+                confirm(new Choice(tech,-step,fee),TECH[tech]+" "+"I".repeat(step),switch(tech) {
+                    case 0 -> step==1?"Activate Flow":"Reduce sustained drain";
+                    case 1 -> "Meditation recovery +"+(10+2*(step-1))+" per second";
+                    case 2 -> "Sense within "+Practice.range(step)+" blocks";
+                    case 3 -> "Base veil strength "+step+" / 5";
+                    case 4 -> step==1?"Release a shockwave":"Increase knockback";
+                    default -> "Share up to "+(15+2*(step-1))+" aura";
+                }));
         }
         int price=state.getInt("Cost"+tech);
         for(int i=0;i<tree.length;i++) {
@@ -171,5 +178,13 @@ final class MasteryScreen extends Screen {
                 used>=cap?"Limit reached":rank<3?"Rank III opens paths":"Next path  "+state.getInt("Cost"+tech)+" pts",MINT);
         }
         super.render(g,mx,my,dt);
+        if(techniques && pending==null) {
+            int[] tree=state.getIntArray("Tree"+tech);
+            for(int i=0;i<tree.length;i++) {
+                int top=y+branchY(i,tree.length);
+                if(tree[i]>0 && mx>=x+209 && mx<x+302 && my>=top && my<top+17)
+                    g.renderTooltip(font,Component.literal(EFFECT[tech][tree[i]-1]),mx,my);
+            }
+        }
     }
 }
