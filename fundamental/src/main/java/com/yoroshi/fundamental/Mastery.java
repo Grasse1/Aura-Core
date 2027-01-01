@@ -15,20 +15,20 @@ final class Mastery {
     static final String[] TECH={"Flow","Meditation","Sensing","Concealment","Burst","Transfer"};
     // Stable one-based IDs. Saved slots are never sorted by strength.
     static final String[][] PATHS={
-        {"Reinforcement","Acceleration","Efficiency","Heavy Hand","Anchor","Second Wind","Surge"},
-        {"Recovery","Focus","Awareness","Mending","Deep Rest","Still Heart","Patience"},
-        {"Perception","Detection","Instinct","Clarity","Farsight","Vigil","Insight"},
-        {"Stillness","Quiet Step","Shadow","Low Profile","Nightfall","Mask","Fade"},
-        {"Shockwave","Impulse","Repulsion","Impact","Rebound","Economy","Tempo"},
-        {"Channeling","Resonance","Lifeline","Reach","Touch","Last Gift","Overflow"}
+        {"Reinforcement","Acceleration","Efficiency","Heavy Hand","Anchor","Second Wind","Surge","Adaptive Circulation"},
+        {"Recovery","Focus","Awareness","Mending","Deep Rest","Still Heart","Patience","Moving Meditation"},
+        {"Perception","Detection","Instinct","Clarity","Farsight","Vigil","Insight","Threat Mapping"},
+        {"Stillness","Quiet Step","Shadow","Low Profile","Nightfall","Mask","Fade","Veiled Flow"},
+        {"Shockwave","Impulse","Repulsion","Impact","Rebound","Economy","Tempo","Aftershock"},
+        {"Channeling","Resonance","Lifeline","Reach","Touch","Last Gift","Overflow","Long Tether"}
     };
     static final String[][] EFFECT={
-        {"More armor","Move faster","Lower drain","Harder strikes","Resist knockback","Speed at low health","Power at high aura"},
-        {"Faster recovery","Tolerate small movements","Sense nearby life","Heal slowly","Rapid refill below half","Recover after bursting","Gain more after 5 seconds"},
-        {"Recognize at longer range","Wider, denser scan","Earlier projectile alerts","Pierce one veil rank","Better scan while still","Lower drain","Read nearby distances"},
-        {"Stronger while still","Stronger while walking","Stronger in darkness","Lower drain","Stronger at night","Stronger while sneaking","Stronger at low health"},
-        {"Wider blast","Dash forward","Reflect incoming shots","Greater force","Faster cooldown on hit","Lower cost","Shorter cooldown"},
-        {"Larger transfers","Restore a little health","Give more to injured","Longer reach","Share more up close","Boost depleted allies","Give more at high aura"}
+        {"More armor","Move faster","Lower drain","Harder strikes","Resist knockback","Speed at low health","Power at high aura","Reduce combined-technique drain"},
+        {"Faster recovery","Tolerate small movements","Sense nearby life","Heal slowly","Rapid refill below half","Recover after bursting","Gain more after 5 seconds","Meditate while walking slowly"},
+        {"Recognize at longer range","Wider, denser scan","Earlier projectile alerts","Pierce one veil rank","Better scan while still","Lower drain","Read nearby distances","Map threats at greater range"},
+        {"Stronger while still","Stronger while walking","Stronger in darkness","Lower drain","Stronger at night","Stronger while sneaking","Stronger at low health","Maintain Flow while concealed"},
+        {"Wider blast","Dash forward","Reflect incoming shots","Greater force","Faster cooldown on hit","Lower cost","Shorter cooldown","Larger aftershock"},
+        {"Larger transfers","Restore a little health","Give more to injured","Longer reach","Share more up close","Boost depleted allies","Give more at high aura","Extend the aura tether"}
     };
 
     static void migrate(CompoundTag t) {
@@ -62,12 +62,12 @@ final class Mastery {
         }
         migrate(t);
         AuraTypes.assign(t);
-        if(t.getBoolean("PaidRanks")) return;
+        if(t.getBoolean("PaidRanks")) { ensurePrinciples(t); return; }
         boolean legacy=t.contains("Tree0");
         t.putBoolean("Starter",!legacy);
         Random rng=new Random(identity.getMostSignificantBits() ^ Long.rotateLeft(identity.getLeastSignificantBits(),17));
         for(int i=0;i<TECH.length;i++) {
-            var pool=new ArrayList<>(List.of(1,2,3,4,5,6,7));
+            var pool=new ArrayList<>(List.of(1,2,3,4,5,6,7,8));
             Collections.shuffle(pool,rng);
             int size=3+rng.nextInt(5);
             int[] old=t.getIntArray("Tree"+i);
@@ -100,6 +100,21 @@ final class Mastery {
             }
         }
         t.putBoolean("PaidRanks",true);
+        ensurePrinciples(t);
+    }
+
+    // Add the new eighth Principle without replacing previously discovered or purchased paths.
+    private static void ensurePrinciples(CompoundTag t) {
+        for(int i=0;i<TECH.length;i++) {
+            int[] old=t.getIntArray("Tree"+i);
+            boolean present=Arrays.stream(old).anyMatch(id -> id==8);
+            if(present) continue;
+            int[] expanded=Arrays.copyOf(old,old.length+1);
+            expanded[old.length]=8;
+            t.putIntArray("Tree"+i,expanded);
+            int[] progress=t.getIntArray("Affinity"+i);
+            t.putIntArray("Affinity"+i,Arrays.copyOf(progress,expanded.length));
+        }
     }
 
     static int stage(CompoundTag t,int i) { return t.getInt("Rank"+i); }
