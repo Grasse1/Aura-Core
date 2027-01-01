@@ -47,13 +47,16 @@ public final class AuraTypes {
         return rng.nextBoolean()?new Identity(normal,Optional.of(Type.SPECIAL)):new Identity(Type.SPECIAL,Optional.of(normal));
     }
 
-    static void assign(CompoundTag tag,UUID id) {
-        if(!tag.contains("Primary")) {
-            var random=new Random(id.getMostSignificantBits()^Long.rotateLeft(id.getLeastSignificantBits(),29)^0x6147525EL);
-            var identity=roll(random,read(SINGLE),read(DOUBLE),read(RARE),read(MIX));
-            tag.putString("Primary",identity.primary.name());
-            identity.secondary.ifPresent(type -> tag.putString("Secondary",type.name()));
-        }
+    static void reroll(CompoundTag tag) {
+        var identity=roll(java.util.concurrent.ThreadLocalRandom.current(),
+                read(SINGLE),read(DOUBLE),read(RARE),read(MIX));
+        tag.putString("Primary",identity.primary.name());
+        tag.remove("Secondary");
+        identity.secondary.ifPresent(type -> tag.putString("Secondary",type.name()));
+    }
+
+    static void assign(CompoundTag tag) {
+        if(!tag.contains("Primary")) reroll(tag);
         if(!tag.getBoolean("Awake") && Practice.level(tag)>=read(LEVEL)) tag.putBoolean("Awake",true);
     }
 

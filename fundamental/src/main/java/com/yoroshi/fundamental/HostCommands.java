@@ -22,6 +22,12 @@ public final class HostCommands {
     }
 
     static void install(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(Commands.literal("aurareroll").requires(HostCommands::canReroll)
+            .executes(c -> {
+                c.getSource().sendFailure(Component.literal("Replace your awakened types? Use /aurareroll confirm. The same types can roll again."));
+                return 0;
+            })
+            .then(Commands.literal("confirm").executes(c -> reroll(c.getSource()))));
         dispatcher.register(Commands.literal("aura").requires(HostCommands::host)
             .then(Commands.literal("xp")
                 .then(Commands.argument("amount",IntegerArgumentType.integer(1,100000))
@@ -30,6 +36,31 @@ public final class HostCommands {
                 .then(Commands.argument("target",IntegerArgumentType.integer(1,10000))
                     .executes(c -> run(c.getSource(),Operation.LEVEL,IntegerArgumentType.getInteger(c,"target")))))
             .then(Commands.literal("refill").executes(c -> run(c.getSource(),Operation.REFILL,0))));
+    }
+
+    static boolean canReroll(CommandSourceStack source) {
+        if(!(source.getEntity() instanceof ServerPlayer p) || source.withSource(p)!=source
+                || source.getServer()==null) return false;
+        if(source.getServer().isDedicatedServer())
+            return source.hasPermission(2) || Rules.read(Rules.OPEN_REROLLS);
+        return host(source) && source.hasPermission(2);
+    }
+
+    private static int reroll(CommandSourceStack source) {
+        if(!canReroll(source)) return 0;
+        var player=(ServerPlayer)source.getEntity();
+        var data=AuraDataAccess.get(player).resolve().orElse(null);
+        if(data==null || !player.isAlive()) return 0;
+        var tag=Practice.stats(data);
+        if(AuraTypes.readIdentity(tag).isEmpty()) {
+            source.sendFailure(Component.literal("Awaken your aura first."));
+            return 0;
+        }
+        AuraTypes.reroll(tag);
+        var result=AuraTypes.readIdentity(tag).orElseThrow();
+        player.sendSystemMessage(Component.literal("Aura rerolled • "+result.primary().label
+            +result.secondary().map(type -> " + "+type.label).orElse("")));
+        return 1;
     }
 
     static boolean host(CommandSourceStack source) {

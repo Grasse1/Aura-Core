@@ -135,6 +135,14 @@ public class MasteryTests {
         t.putInt("Practice",1000);
         seed(t,new UUID(8,4));
         h.assertTrue(t.getInt("Endurance")==10 && AuraTypes.readIdentity(t).isPresent(),"Awakening");
+        var saved=t.copy();
+        AuraTypes.assign(t);
+        h.assertTrue(t.equals(saved),"Existing identity changed");
+        for(var type:AuraTypes.Type.values()) {
+            if(type==AuraTypes.Type.SPECIAL) continue;
+            var pair=new AuraTypes.Identity(type,java.util.Optional.of(type));
+            h.assertTrue(pair.affinity(type)==2,"Duplicate ordinary type rejected");
+        }
         var r=new Random(42);
         for(int i=0;i<1000;i++) {
             var id=AuraTypes.roll(r,0,1,0,1);

@@ -20,6 +20,7 @@ final class Rules {
     static final ForgeConfigSpec.DoubleValue TOUGH=percent("balancedToughness",.5);
     static final ForgeConfigSpec.DoubleValue DAMAGE_CAP=B.defineInRange("baseDamageCapPercent",30.0,0,100000);
     static final ForgeConfigSpec.DoubleValue SPEED_CAP=B.defineInRange("baseSpeedCapPercent",10.0,0,100000);
+    static final ForgeConfigSpec.BooleanValue OPEN_REROLLS=B.define("allowPlayerRerolls",false);
     static final ForgeConfigSpec SPEC=B.build();
     private static ForgeConfigSpec.DoubleValue percent(String name,double amount) {
         return B.defineInRange(name+"PercentPerPoint",amount,0,100);

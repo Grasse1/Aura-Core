@@ -54,7 +54,7 @@ final class Mastery {
 
     static void seed(CompoundTag t,UUID identity) {
         migrate(t);
-        AuraTypes.assign(t,identity);
+        AuraTypes.assign(t);
         if(t.contains("Tree0")) return;
         Random rng=new Random(identity.getMostSignificantBits() ^ Long.rotateLeft(identity.getLeastSignificantBits(),17));
         for(int i=0;i<6;i++) {
