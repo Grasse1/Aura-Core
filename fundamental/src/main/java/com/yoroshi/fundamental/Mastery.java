@@ -15,8 +15,8 @@ final class Mastery {
     static final String[] TECH={"Flow","Meditation","Sensing","Concealment","Burst","Transfer"};
     // Stable one-based IDs. Saved slots are never sorted by strength.
     static final String[][] PATHS={
-        {"Reinforcement","Acceleration","Efficiency","Heavy Hand","Anchor","Second Wind","Surge","Adaptive Circulation"},
-        {"Recovery","Focus","Awareness","Mending","Deep Rest","Still Heart","Patience","Moving Meditation"},
+        {"Reinforcement","Acceleration","Efficiency","Heavy Hand","Anchor","Second Wind","Surge","Adaptive Flow"},
+        {"Recovery","Focus","Awareness","Mending","Deep Rest","Still Heart","Patience","Mobile Meditation"},
         {"Perception","Detection","Instinct","Clarity","Farsight","Vigil","Insight","Threat Mapping"},
         {"Stillness","Quiet Step","Shadow","Low Profile","Nightfall","Mask","Fade","Veiled Flow"},
         {"Shockwave","Impulse","Repulsion","Impact","Rebound","Economy","Tempo","Aftershock"},
