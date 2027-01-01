@@ -1,19 +1,23 @@
 package com.yoroshi.auracore.api;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 
 import java.util.Objects;
 
 /** Default persistent implementation of the shared entity aura data contract. */
 public final class AuraEntityData implements IAuraData {
-    private final AuraEnergyStorage energy = new AuraEnergyStorage(100);
-    private final CompoundTag extensions = new CompoundTag();
+    private final AuraEnergyStorage energy = new AuraEnergyStorage(0);
+    private CompoundTag extensions = new CompoundTag();
 
     @Override public AuraEnergyStorage getEnergyStorage() { return energy; }
 
     @Override public CompoundTag getExtensionData(String namespace) {
         Objects.requireNonNull(namespace, "namespace");
         if (namespace.isBlank()) throw new IllegalArgumentException("Namespace cannot be blank");
+        if (!extensions.contains(namespace, Tag.TAG_COMPOUND)) {
+            extensions.put(namespace, new CompoundTag());
+        }
         return extensions.getCompound(namespace);
     }
 
@@ -25,7 +29,7 @@ public final class AuraEntityData implements IAuraData {
     }
 
     @Override public void deserializeNBT(CompoundTag tag) {
-        if (tag.contains("EnergyStorage", 10)) energy.deserializeNBT(tag.getCompound("EnergyStorage"));
-        extensions.copyFrom(tag.getCompound("Extensions"));
+        energy.deserializeNBT(tag.getCompound("EnergyStorage"));
+        extensions = tag.getCompound("Extensions").copy();
     }
 }
