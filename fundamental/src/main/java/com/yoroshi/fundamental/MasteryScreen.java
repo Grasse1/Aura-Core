@@ -87,7 +87,7 @@ final class MasteryScreen extends Screen {
         int[] tree=state.getIntArray("Tree"+tech);
         int rank=state.getInt("Stage"+tech);
         int free=state.getInt("Points")-state.getInt("Reserve");
-        boolean locked=(tech==2 || tech==3) && Display.view.level()<10;
+        boolean locked=(tech==2 || tech==3) && !state.getBoolean("Testing") && Display.view.level()<10;
         for(int r=1;r<=3;r++) {
             int step=r, fee=r*5;
             String label="I".repeat(r)+(rank>=r?"  +":"  "+fee+" pts");
@@ -166,16 +166,16 @@ final class MasteryScreen extends Screen {
             text(g,9,53,"Technique",TEXT);
             int rank=state.getInt("Stage"+tech);
             int n=state.getIntArray("Tree"+tech).length;
-            boolean locked=(tech==2 || tech==3) && Display.view.level()<10;
+            boolean locked=(tech==2 || tech==3) && !state.getBoolean("Testing") && Display.view.level()<10;
             text(g,102,53,locked?"Level 10":rank==0?"Ranks":TECH[tech]+" "+"I".repeat(rank),MINT);
             int line=0xFF567B89;
             g.fill(x+194,y+121,x+200,y+122,line);
             g.fill(x+199,y+branchY(0,n)+8,x+200,y+branchY(n-1,n)+9,line);
             for(int i=0;i<n;i++) g.fill(x+199,y+branchY(i,n)+8,x+209,y+branchY(i,n)+9,line);
-            int used=count(state,tech),cap=limit(n);
+            int used=count(state,tech),cap=state.getBoolean("Testing")?n:limit(n);
             text(g,9,205,"Paths  "+used+" / "+cap,GOLD);
             text(g,110,205,state.getInt("Reserve")>0?"5 pts reserved for Flow I":
-                used>=cap?"Limit reached":rank<3?"Rank III opens paths":"Next path  "+state.getInt("Cost"+tech)+" pts",MINT);
+                state.getBoolean("Testing")?"Test mode":used>=cap?"Limit reached":rank<3?"Rank III opens paths":"Next path  "+state.getInt("Cost"+tech)+" pts",MINT);
         }
         super.render(g,mx,my,dt);
         if(techniques && pending==null) {

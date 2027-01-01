@@ -42,6 +42,28 @@ public final class Practice {
         AuraDataAccess.withData(p,d -> Concealment.expose(stats(d),ticks));
     }
     private boolean appliedFlow;
+    private boolean testing;
+
+    void testAll(boolean enabled) {
+        if(testing==enabled) return;
+        testing=enabled;
+        flags=burstTicks=veilPower=restTime=0;
+        sent=null;
+    }
+
+    // Only project ranks and paths onto a temporary copy. Keep real timers and XP in the save.
+    CompoundTag techniques(CompoundTag saved) {
+        if(!testing) return saved;
+        var copy=saved.copy();
+        for(int i=0;i<TECH.length;i++) {
+            int n=PATHS[i].length;
+            copy.putIntArray("Tree"+i,java.util.stream.IntStream.rangeClosed(1,n).toArray());
+            copy.putInt("Rank"+i,3);
+            copy.putInt("Seen"+i,(1<<n)-1);
+            copy.putInt("Owned"+i,((1<<n)-1)<<1);
+        }
+        return copy;
+    }
 
 
     static Practice session(Player p) { return sessions.computeIfAbsent(p, k -> new Practice()); }
@@ -136,11 +158,12 @@ public final class Practice {
 
     private void perform(ServerPlayer p, IAuraData d, Action action) {
         initialize(d);
-        var tag=stats(d);
-        seed(tag,p.getUUID());
-        AuraTypes.bindProfile(d,tag);
+        var saved=stats(d);
+        seed(saved,p.getUUID());
+        AuraTypes.bindProfile(d,saved);
+        var tag=techniques(saved);
         var e=d.getEnergyStorage();
-        if ((action==Action.SENSE || action==Action.VEIL) && level(tag)<10) {
+        if ((action==Action.SENSE || action==Action.VEIL) && !testing && level(tag)<10) {
             say(p,"Train Aura Mastery to level 10 first");
             return;
         }
@@ -172,12 +195,12 @@ public final class Practice {
             case BURST -> {
                 int cost=has(tag,4,6)?19:25;
                 int radius=(has(tag,4,1)?7:5)+(has(tag,4,8)?2:0);
-                if (tag.getInt("Recovery")>0 || e.getEnergy()<cost) {
+                if (saved.getInt("Recovery")>0 || e.getEnergy()<cost) {
                     say(p,"Burst needs "+cost+" aura and full recovery"); return;
                 }
                 e.extract(cost,false);
                 flags &= ~(REST|VEIL);
-                tag.putInt("Recovery",has(tag,4,7)?75:100);
+                saved.putInt("Recovery",has(tag,4,7)?75:100);
                 practice(p,tag,4,habit(p,e));
                 if(has(tag,4,2)) {
                     p.push(p.getLookAngle().x,.18,p.getLookAngle().z);
@@ -185,12 +208,12 @@ public final class Practice {
                 }
                 if(has(tag,4,3)) reflect(p);
                 burstTicks=15;
-                Concealment.expose(tag,60);
+                Concealment.expose(saved,60);
                 for (var target:p.level().getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(radius),
                         t -> t!=p && t.isAlive() && !t.isSpectator() && !p.isAlliedTo(t)
                             && p.distanceToSqr(t)<=radius*radius && p.hasLineOfSight(t)
                             && (!(t instanceof Player other) || p.canHarmPlayer(other)))) {
-                    if(has(tag,4,5)) tag.putInt("Recovery",65);
+                    if(has(tag,4,5)) saved.putInt("Recovery",65);
                     double force=.9+.1*(stage(tag,4)-1)+.8*Math.tanh(tag.getInt("Output")*.025)+(has(tag,4,4)?.45:0);
                     target.knockback(force,p.getX()-target.getX(),p.getZ()-target.getZ());
                     target.hurtMarked=true;
@@ -214,7 +237,7 @@ public final class Practice {
                     if(has(tag,5,7) && e.getEnergy()>e.getCapacity()*.75) limit+=13;
                     int n=transfer(e,dest,limit);
                     if(n>0) {
-                        Concealment.expose(tag,20);
+                        Concealment.expose(saved,20);
                         practice(p,tag,5,habit(p,e));
                         if(has(tag,5,2) && n>=10) target.heal(.5f);
                     }
@@ -259,14 +282,15 @@ public final class Practice {
 
     void update(ServerPlayer p, IAuraData d) {
         initialize(d);
-        var tag=stats(d);
-        seed(tag,p.getUUID());
-        AuraTypes.bindProfile(d,tag);
+        var saved=stats(d);
+        seed(saved,p.getUUID());
+        AuraTypes.bindProfile(d,saved);
+        var tag=techniques(saved);
         var energy=d.getEnergyStorage();
         for(int i=0;i<debounce.length;i++) if(debounce[i]>0) debounce[i]--;
         if (burstTicks>0) burstTicks--;
-        Concealment.tick(tag);
-        if (tag.getInt("Recovery")>0) tag.putInt("Recovery",tag.getInt("Recovery")-1);
+        Concealment.tick(saved);
+        if (saved.getInt("Recovery")>0) saved.putInt("Recovery",saved.getInt("Recovery")-1);
         if(flags==REST) {
             if(has(tag,1,8) && meditationLast!=null && !p.isSprinting()
                     && p.position().distanceToSqr(meditationLast)<=.08) anchor=p.position();
@@ -321,25 +345,25 @@ public final class Practice {
                     if(has(tag,1,5)&&energy.getEnergy()<energy.getCapacity()/2) gain+=8;
                     if(has(tag,1,7)&&restTime>5) gain+=10;
                     if(has(tag,1,4) && restTime%4==0) p.heal(1);
-                    if(has(tag,1,6)) tag.putInt("Recovery",Math.max(0,tag.getInt("Recovery")-12));
+                    if(has(tag,1,6)) saved.putInt("Recovery",Math.max(0,saved.getInt("Recovery")-12));
                 }
                 int stamina=tag.getInt("Stamina");
                 energy.receive(gain+stamina/5+(p.tickCount/20%5<stamina%5?1:0),false);
             }
-            if((flags&VEIL)!=0 && !moving && p.isShiftKeyDown() && tag.getInt("Exposure")==0)
+            if((flags&VEIL)!=0 && !moving && p.isShiftKeyDown() && saved.getInt("Exposure")==0)
                 practice(p,tag,3,8);
             if (moving && flags!=0 && flags!=REST) {
                 int habit=habit(p,energy);
                 if((flags&FLOW)!=0) practice(p,tag,0,habit);
                 if((flags&SENSE)!=0) practice(p,tag,2,habit);
-                if((flags&VEIL)!=0 && tag.getInt("Exposure")==0) practice(p,tag,3,habit);
+                if((flags&VEIL)!=0 && saved.getInt("Exposure")==0) practice(p,tag,3,habit);
                 int before=level(tag);
                 AuraProfile.trainSecond(d);
-                if(before<MAX_LEVEL) setXP(tag,(long)tag.getInt("Practice")+Rules.read(Rules.XP));
+                if(before<MAX_LEVEL) setXP(saved,(long)tag.getInt("Practice")+Rules.read(Rules.XP));
                 if ((flags&SENSE)!=0) tag.putInt("Sense",tag.getInt("Sense")+1);
                 if ((flags&VEIL)!=0) tag.putInt("Veil",tag.getInt("Veil")+1);
-                if (before!=level(tag)) say(p,level(tag)==10 ? "Sensing and Concealment available in Technique Paths"
-                    : level(tag)==11 ? "Aura awakened" : "Aura Mastery "+level(tag));
+                if (before!=level(saved)) say(p,level(saved)==10 ? "Sensing and Concealment available in Technique Paths"
+                    : level(saved)==11 ? "Aura awakened" : "Aura Mastery "+level(saved));
             }
         }
         // Reapply on every transition, including exhaustion on this tick.
@@ -350,14 +374,20 @@ public final class Practice {
             appliedFlow=active;
         }
         if (p.tickCount%5!=0 || p instanceof FakePlayer) return;
+        if(testing) tag=techniques(saved);
         if(p.tickCount%10==0) observe(p,tag);
         var snapshot=AuraTypes.snapshot(p,tag);
+        if(testing) {
+            snapshot.putBoolean("Testing",true);
+            snapshot.putInt("Points",points(saved));
+            snapshot.putInt("Reserve",reserve(saved));
+        }
         if((flags&VEIL)!=0) {
             snapshot.putInt("VeilPower",veilPower);
-            snapshot.putInt("ExposedSeconds",(tag.getInt("Exposure")+19)/20);
+            snapshot.putInt("ExposedSeconds",(saved.getInt("Exposure")+19)/20);
         }
         var view=new View(level(tag),tag.getInt("Practice")%100,flags,Math.min(3,rank(tag,"Sense")),
-            rank(tag,"Veil"),(tag.getInt("Recovery")+19)/20,scan(p,tag),seatedNear(p),snapshot);
+            rank(tag,"Veil"),(saved.getInt("Recovery")+19)/20,scan(p,tag),seatedNear(p),snapshot);
         if (!view.equals(sent)) {
             NET.send(PacketDistributor.PLAYER.with(() -> p),view);
             sent=view;

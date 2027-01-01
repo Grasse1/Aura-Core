@@ -14,7 +14,7 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid=Fundamental.ID)
 public final class HostCommands {
-    enum Operation { XP, LEVEL, REFILL, POINTS, STATUS }
+    enum Operation { XP, LEVEL, REFILL, POINTS, STATUS, UNLOCK, RESTORE }
 
     @SubscribeEvent
     public static void register(RegisterCommandsEvent event) {
@@ -26,6 +26,8 @@ public final class HostCommands {
             .executes(c -> reroll(c.getSource()))
             .then(Commands.literal("confirm").executes(c -> reroll(c.getSource()))));
         dispatcher.register(Commands.literal("aura").requires(HostCommands::host)
+            .then(Commands.literal("unlockall").executes(c -> run(c.getSource(),Operation.UNLOCK,0)))
+            .then(Commands.literal("restore").executes(c -> run(c.getSource(),Operation.RESTORE,0)))
             .then(Commands.literal("status").executes(c -> run(c.getSource(),Operation.STATUS,0)))
             .then(Commands.literal("points")
                 .executes(c -> run(c.getSource(),Operation.STATUS,0))
@@ -87,6 +89,15 @@ public final class HostCommands {
         var player=(ServerPlayer)source.getEntity();
         var data=AuraDataAccess.get(player).resolve().orElse(null);
         if(data==null || !player.isAlive()) return 0;
+        if(op==Operation.UNLOCK || op==Operation.RESTORE) {
+            if(player.isSpectator()) return 0;
+            boolean enabled=op==Operation.UNLOCK;
+            Practice.session(player).testAll(enabled);
+            player.sendSystemMessage(Component.literal(enabled
+                ? "Testing all Rank III techniques and paths. Use /aura restore to finish."
+                : "Normal techniques and paths restored."));
+            return 1;
+        }
         if(!change(data,op,value)) {
             source.sendFailure(Component.literal(op==Operation.POINTS ? "Bonus point limit reached." : "Choose a higher Mastery level or a smaller XP amount."));
             return 0;
@@ -101,6 +112,7 @@ public final class HostCommands {
     }
 
     static boolean change(IAuraData data,Operation op,int value) {
+        if(op==Operation.UNLOCK || op==Operation.RESTORE) return false;
         if(op==Operation.REFILL) {
             Practice.initialize(data);
             var e=data.getEnergyStorage();
