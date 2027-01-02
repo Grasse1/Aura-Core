@@ -16,12 +16,15 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid="aurapowers",value=Dist.CLIENT)
 public final class CombatKeys {
     private static final KeyMapping[] KEYS=new KeyMapping[3];
+    private static KeyMapping editor;
 
     @Mod.EventBusSubscriber(modid="aurapowers",value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.MOD)
     public static class Bindings {
         @SubscribeEvent
         public static void register(RegisterKeyMappingsEvent event) {
             Display.movesets=Movesets::open;
+            editor=new KeyMapping("Open Aura Movesets",InputConstants.Type.KEYSYM,82,"Aura Powers");
+            event.register(editor);
             Display.guardPose=player -> weights.getOrDefault(player.getId(),0)/4.0;
             for(int i=0;i<KEYS.length;i++) {
                 KEYS[i]=new KeyMapping("Combat "+(i+1)+" / Ctrl alternate",
@@ -35,6 +38,10 @@ public final class CombatKeys {
     public static void key(InputEvent.Key event) {
         var mc=Minecraft.getInstance();
         if(mc.player==null || mc.screen!=null || !mc.isWindowActive() || mc.isPaused()) return;
+        if(editor!=null && event.getAction()==1 && editor.matches(event.getKey(),event.getScanCode())) {
+            Movesets.open();
+            return;
+        }
         for(int i=0;i<KEYS.length;i++) {
             var binding=KEYS[i];
             if(binding==null || !binding.matches(event.getKey(),event.getScanCode())) continue;

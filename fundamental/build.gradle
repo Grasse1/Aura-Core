@@ -62,7 +62,7 @@ sourceSets {
 tasks.register('powersJar', Jar) {
     from sourceSets.powers.output
     archiveBaseName = 'aurapowers'
-    archiveVersion = '1.12.1'
+    archiveVersion = '1.12.2'
 }
 reobf { powersJar {} }
 tasks.named('powersJar').configure { finalizedBy 'reobfPowersJar' }

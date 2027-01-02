@@ -30,7 +30,7 @@ The new defaults apply to existing worlds through new server config keys. To car
 
 ## Awakening
 
-Install the companion aurapowers-1.12.1.jar on both sides for combat and passive powers. Remove older Aura Powers jars. This standalone companion replaces the legacy gameplay implementation and provides combat moves, Flow passives and host testing controls. Build it via the powersJar task in Fundamental.
+Install the companion aurapowers-1.12.2.jar on both sides for combat and passive powers. Remove older Aura Powers jars. This standalone companion replaces the legacy gameplay implementation and provides combat moves, Flow passives and host testing controls. Build it via the powersJar task in Fundamental.
 
 Mastery caps at level 300 (29,900 XP, 4,190 earned points). Older characters above 300 keep their earned points. At level 11 the server saves a random power seed for each character, including existing characters already past 11. Each affinity grants one of seven powers, each with a Flow passive and an equippable move. Twins get two distinct powers. Old power seeds keep their original effects until rerolled. Check K → Abilities. Press G to use Flow. Effects apply during combat with living opponents.
 
@@ -157,7 +157,7 @@ Press J after buying Concealment I at Mastery 10 or above. By default, activatin
 
 For a LAN check, compare Sense II against Concealment I at 7 and 9 blocks. Expect a faint trace at 7 only. Crouching should hide it at both distances. Test damage, expiration, rapid toggling and exhaustion.
 
-## Host testing in Fundamental 1.16.0 and Powers 1.12.1
+## Host testing in Fundamental 1.16.0 and Powers 1.12.2
 
 In your own single-player world, type `/aura develop bind` once. The first local host to bind stores their current Java profile UUID in config/aura-creator.uuid under the game directory. A different UUID cannot overwrite the file through this command. Protect the installation and its files. A fresh installation is unbound. This does not grant access on other computers or dedicated servers.
 
@@ -171,13 +171,13 @@ Test with a second LAN client. Check that neither client sees developer in autoc
 
 Disable mode and verify power disappears, test ranks close and the original classification and paths remain. Death, spectator mode and disconnect end the session. Normal experience, item changes, combat results and spending persist. Hidden suggestions do not prevent local command history or server logging.
 
-## Aura Powers 1.12.1 combat
+## Aura Powers 1.12.2 combat
 
 Requires Fundamental 1.16.0 and Core 1.5.0. Equip matching versions on both sides. Activate Flow after awakening at 11, or use developer mode and activate Flow. The three keyboard bindings in Controls → Aura Powers each have an alternate while Control is held. Rebind conflicting keys in other mods. Vanilla sprint can still activate while Control is held.
 
 ### Movesets and universal guard
 
-Open K → Aura Types → Abilities → Equip moves. Select a slot, then select an owned power. All six slots start empty. Use vanilla left click for regular attacks. Empty clears a binding. The server saves your choices by name and checks ownership on edit and use. An unavailable binding displays as Empty until replaced or regained. Repeated bindings share a cooldown. Retired attacks including Punch and Jab resolve to Empty.
+Press R (rebind Open Aura Movesets under Controls → Aura Powers) or use K → Aura Types → Abilities → Equip moves. Hover over a power to see its effect, aura cost, cooldown and targeting. Select a slot, then select an owned power. All six slots start empty. Use vanilla left click for regular attacks. Empty clears a binding. The server saves your choices by name and checks ownership on edit and use. An unavailable binding displays as Empty until replaced or regained. Repeated bindings share a cooldown. Retired attacks including Punch and Jab resolve to Empty.
 
 Aim directly at a living target for attacks. Self buffs require no target. A missed aim costs no aura. Passive effects continue while Flow is active regardless of loadout. Check the selected move's cost and cooldown below the slots.
 
