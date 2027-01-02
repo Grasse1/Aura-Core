@@ -3,6 +3,7 @@ package com.yoroshi.aurapowers;
 import com.yoroshi.fundamental.AuraTypes;
 import com.yoroshi.fundamental.Practice;
 import java.util.*;
+import com.yoroshi.fundamental.Developer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
@@ -19,7 +20,7 @@ public final class Awakening {
     enum Power {
         FIST("Iron Fist"), SKIN("Stone Skin"), PULSE("Far Pulse"), BOLT("Bolt Ward"),
         EDGE("Forged Edge"), AEGIS("Woven Aegis"), SHIFT("Night Shift"), FLAME("Emberform"),
-        GRIP("Ground Bind"), REPEL("Repulsion"), ECHO("Last Echo"), VOID("Void Mantle");
+        GRIP("Ground Bind"), REPEL("Repulsion"), ECHO("Last Echo"), VOID("Void Mantle"), GRAVITY("Gravity");
         final String label;
         Power(String label) { this.label=label; }
     }
@@ -45,7 +46,16 @@ public final class Awakening {
     }
 
     private static List<Power> powers(ServerPlayer p,AuraTypes.Identity id) {
-        return AuraTypes.powerSeed(p).map(seed -> select(id,seed)).orElse(List.of());
+        var dev=Developer.get(p);
+        if(dev==null) return AuraTypes.powerSeed(p).map(seed -> select(id,seed)).orElse(List.of());
+        Set<Power> active=new LinkedHashSet<>();
+        if(dev.type!=null) {
+            active.add(pick(dev.type,false));
+            active.add(pick(dev.type,true));
+        } else if(id!=null) AuraTypes.powerSeed(p).ifPresent(seed -> active.addAll(select(id,seed)));
+        for(String key:dev.added) active.add(Power.valueOf(key));
+        active.removeIf(power -> dev.removed.contains(power.name()));
+        return List.copyOf(active);
     }
 
     @SubscribeEvent
@@ -62,10 +72,19 @@ public final class Awakening {
 
     private static void apply(LivingHurtEvent event,ServerPlayer p,LivingEntity other,boolean attack,boolean direct) {
         var identity=AuraTypes.awakened(p);
-        if(identity.isEmpty()) return;
+        var dev=Developer.get(p);
+        if(identity.isEmpty() && dev==null) return;
         float factor=1;
-        for(var power:powers(p,identity.get())) {
+        for(var power:powers(p,identity.orElse(null))) {
             factor+=switch(power) {
+                case GRAVITY -> {
+                    if(dev!=null && attack && p.distanceToSqr(other)<=144*dev.range*dev.range) {
+                        var pull=p.position().subtract(other.position()).normalize().scale(.65);
+                        other.push(pull.x,.12,pull.z);
+                        other.hurtMarked=true;
+                    }
+                    yield 0;
+                }
                 case FIST -> attack && direct?.08f:0;
                 case SKIN -> !attack && direct?-.08f:0;
                 case PULSE -> attack && p.distanceToSqr(other)>=36?.15f:0;
@@ -80,6 +99,7 @@ public final class Awakening {
                 case VOID -> !attack && p.getHealth()<p.getMaxHealth()/2?-.2f:0;
             };
         }
+        if(attack && dev!=null) factor*=dev.damage;
         if(factor!=1) event.setAmount(event.getAmount()*factor);
     }
 }

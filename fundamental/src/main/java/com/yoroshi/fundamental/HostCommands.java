@@ -68,7 +68,7 @@ public final class HostCommands {
         return 1;
     }
 
-    static boolean host(CommandSourceStack source) {
+    public static boolean host(CommandSourceStack source) {
         var server=source.getServer();
         if(server==null || server.isDedicatedServer() || !(source.getEntity() instanceof ServerPlayer p)
                 || p.connection==null) return false;
@@ -90,6 +90,7 @@ public final class HostCommands {
         var data=AuraDataAccess.get(player).resolve().orElse(null);
         if(data==null || !player.isAlive()) return 0;
         if(op==Operation.UNLOCK || op==Operation.RESTORE) {
+            if(Developer.get(player)!=null) { player.sendSystemMessage(Component.literal("Disable developer mode first.")); return 0; }
             if(player.isSpectator()) return 0;
             boolean enabled=op==Operation.UNLOCK;
             Practice.session(player).testAll(enabled);

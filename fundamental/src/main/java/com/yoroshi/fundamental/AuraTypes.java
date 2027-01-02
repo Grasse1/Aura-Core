@@ -100,7 +100,13 @@ public final class AuraTypes {
 
     static CompoundTag snapshot(ServerPlayer player,CompoundTag tag) {
         var out=Mastery.visible(tag);
-        readIdentity(tag).ifPresent(identity -> {
+        var dev=Developer.get(player);
+        var current=readIdentity(tag);
+        if(dev!=null) {
+            if(dev.type!=null) current=Optional.of(new Identity(dev.type,Optional.empty()));
+            out.putString("Primary","Developer");
+        }
+        current.ifPresent(identity -> {
             out.putString("Primary",identity.primary.label);
             out.putString("Secondary",identity.secondary.map(type -> type.label).orElse("None"));
             int n=0;
@@ -121,6 +127,10 @@ public final class AuraTypes {
                 }
             }
         });
+        if(dev!=null && current.isEmpty()) {
+            int index=0;
+            for(String power:dev.added) out.putString("Ability"+index++,power);
+        }
         return out;
     }
 }

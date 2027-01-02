@@ -43,7 +43,16 @@ public final class Practice {
         AuraDataAccess.withData(p,d -> Concealment.expose(stats(d),ticks));
     }
     private boolean appliedFlow;
+    Developer.Settings developer;
     private boolean testing;
+
+    private int delay(int ticks) {
+        return developer==null?ticks:Math.round(ticks*developer.cooldown);
+    }
+
+    private void refill(AuraEnergy e) {
+        if(developer!=null && developer.unlimited) e.receive(e.getCapacity()-e.getEnergy(),false);
+    }
 
     void testAll(boolean enabled) {
         if(testing==enabled) return;
@@ -164,6 +173,7 @@ public final class Practice {
         AuraTypes.bindProfile(d,saved);
         var tag=techniques(saved);
         var e=d.getEnergyStorage();
+        refill(e);
         if ((action==Action.SENSE || action==Action.VEIL) && !testing && level(tag)<10) {
             say(p,"Train Aura Mastery to level 10 first");
             return;
@@ -189,7 +199,7 @@ public final class Practice {
                 }
                 e.extract(cost,false);
                 flags&=~REST;
-                stepCooldown=Aerial.cooldown(tag,flags);
+                stepCooldown=delay(Aerial.cooldown(tag,flags));
                 Aerial.move(p,Aerial.step(tag,flags,p.getLookAngle()),has(tag,7,5));
                 practice(p,tag,7,habit(p,e));
             }
@@ -216,13 +226,13 @@ public final class Practice {
             }
             case BURST -> {
                 int cost=has(tag,4,6)?19:25;
-                int radius=(has(tag,4,1)?7:5)+(has(tag,4,8)?2:0);
+                int radius=Math.round(((has(tag,4,1)?7:5)+(has(tag,4,8)?2:0))*(developer==null?1:developer.range));
                 if (saved.getInt("Recovery")>0 || e.getEnergy()<cost) {
                     say(p,"Burst needs "+cost+" aura and full recovery"); return;
                 }
                 e.extract(cost,false);
                 flags &= ~(REST|VEIL);
-                saved.putInt("Recovery",has(tag,4,7)?75:100);
+                saved.putInt("Recovery",delay(has(tag,4,7)?75:100));
                 practice(p,tag,4,habit(p,e));
                 if(has(tag,4,2)) {
                     p.push(p.getLookAngle().x,.18,p.getLookAngle().z);
@@ -235,14 +245,14 @@ public final class Practice {
                         t -> t!=p && t.isAlive() && !t.isSpectator() && !p.isAlliedTo(t)
                             && p.distanceToSqr(t)<=radius*radius && p.hasLineOfSight(t)
                             && (!(t instanceof Player other) || p.canHarmPlayer(other)))) {
-                    if(has(tag,4,5)) saved.putInt("Recovery",65);
+                    if(has(tag,4,5)) saved.putInt("Recovery",delay(65));
                     double force=.9+.1*(stage(tag,4)-1)+.8*Math.tanh(tag.getInt("Output")*.025)+(has(tag,4,4)?.45:0);
                     target.knockback(force,p.getX()-target.getX(),p.getZ()-target.getZ());
                     target.hurtMarked=true;
                 }
             }
             case GIVE -> {
-                int reach=(has(tag,5,4)?10:5)+(has(tag,5,8)?5:0);
+                int reach=Math.round(((has(tag,5,4)?10:5)+(has(tag,5,8)?5:0))*(developer==null?1:developer.range));
                 var target=p.level().getEntitiesOfClass(ServerPlayer.class,p.getBoundingBox().inflate(reach),
                     t -> t!=p && t.isAlive() && !t.isSpectator() && p.distanceToSqr(t)<=reach*reach
                         && p.hasLineOfSight(t) && p.getLookAngle().dot(t.getEyePosition()
@@ -298,7 +308,11 @@ public final class Practice {
     public static void tick(TickEvent.PlayerTickEvent event) {
         if (event.phase!=TickEvent.Phase.END || !(event.player instanceof ServerPlayer p)
                 || p instanceof FakePlayer) return;
-        if (!p.isAlive() || p.isSpectator()) { sessions.remove(p); return; }
+        if (!p.isAlive() || p.isSpectator()) {
+            var old=sessions.remove(p);
+            if(old!=null && old.developer!=null) Developer.refresh(p);
+            return;
+        }
         AuraDataAccess.withData(p,d -> session(p).update(p,d));
     }
 
@@ -310,6 +324,7 @@ public final class Practice {
         var tag=techniques(saved);
         var energy=d.getEnergyStorage();
         for(int i=0;i<debounce.length;i++) if(debounce[i]>0) debounce[i]--;
+        refill(energy);
         if (burstTicks>0) burstTicks--;
         if(stepCooldown>0) stepCooldown--;
         if((flags&AIR)!=0) {
