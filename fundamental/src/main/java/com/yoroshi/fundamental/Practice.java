@@ -20,7 +20,7 @@ import static com.yoroshi.fundamental.Mastery.*;
 @Mod.EventBusSubscriber(modid=ID)
 public final class Practice {
     static final int FLOW=1, SENSE=2, VEIL=4, REST=8, AIR=16;
-    private int testAir, stepCooldown;
+    private int testAir, stepCooldown, stepRecovery;
 
     boolean selectTestAir(int technique) {
         if(!testing || (technique!=6 && technique!=7)) return false;
@@ -215,6 +215,7 @@ public final class Practice {
                 }
                 e.extract(cost,false);
                 flags&=~REST;
+                stepRecovery=20;
                 stepCooldown=delay(Aerial.cooldown(tag));
                 Aerial.move(p,Aerial.step(tag,flags,p.getLookAngle()),has(tag,7,5));
                 practice(p,tag,7,habit(p,e));
@@ -347,6 +348,7 @@ public final class Practice {
         refill(energy);
         if (burstTicks>0) burstTicks--;
         if(stepCooldown>0) stepCooldown--;
+        if(stepRecovery>0) stepRecovery--;
         if((flags&AIR)!=0) {
             var abilities=p.getAbilities();
             if(!Aerial.allowed(p) || !abilities.flying || energy.getEnergy()==0 || airChoice(tag)!=6)
@@ -400,11 +402,11 @@ public final class Practice {
             int cost=Integer.bitCount(flags & (FLOW|SENSE|VEIL));
             if ((flags&VEIL)!=0 && p.isSprinting()) cost++;
             if((flags&AIR)!=0) {
-                cost+=3;
-                double base=.70*Math.tanh(.025*Math.max(0,tag.getInt("Control")))
-                    +AuraProfile.scan(d).map(AuraProfile::efficiency).orElse(0.0);
-                savings+=3*Math.min(.85,base+(has(tag,6,3)?.18:0)
-                    +(has(tag,6,8)&&energy.getEnergy()<energy.getCapacity()/2?.15:0));
+                int flight=Aerial.flightCost(moving,p.isSprinting());
+                cost+=flight;
+                savings+=flight*Aerial.flightDiscount(tag,
+                    AuraProfile.scan(d).map(AuraProfile::efficiency).orElse(0.0),
+                    energy.getEnergy()*2L<energy.getCapacity());
             }
             if (cost>0) {
                 savings+=savingsFor(tag,flags,p.isSprinting(),
@@ -413,7 +415,7 @@ public final class Practice {
                 savings-=discount;
                 energy.extract(cost-discount,false);
                 if (energy.getEnergy()==0) { flags=0; say(p,"Aura exhausted"); }
-            } else {
+            } else if(stepRecovery==0 || flags==REST) {
                 int gain=2;
                 if(flags==REST) {
                     restTime++;

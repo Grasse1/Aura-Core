@@ -75,10 +75,29 @@ public class AerialCheck {
             assert jumps.update(7,false,false)==null;
             assert jumps.update(7,true,false)==Fundamental.Action.STEP;
         }
-        assert Aerial.stepCost(tag,true)==12 && Aerial.cooldown(tag)==4;
+        assert Aerial.stepCost(tag,true)==7 && Aerial.cooldown(tag)==5;
         tag.putInt("Owned7",510);
-        assert Aerial.stepCost(tag,true)==6 && Aerial.cooldown(tag)==2;
+        assert Aerial.stepCost(tag,true)==5 && Aerial.cooldown(tag)==3;
         assert Aerial.step(tag,FLOW,look).x>Aerial.step(tag,0,look).x;
+        assert Aerial.flightCost(false,true)==3;
+        assert Aerial.flightCost(true,false)==5;
+        assert Aerial.flightCost(true,true)==7;
+        for(int mask=0;mask<256;mask++) {
+            tag.putInt("Owned6",mask<<1);
+            tag.putInt("Owned7",mask<<1);
+            double last=0;
+            for(int control=0;control<=300;control++) {
+                tag.putInt("Control",control);
+                double discount=Aerial.flightDiscount(tag,.05,true);
+                assert discount>=last && discount<=.60;
+                last=discount;
+                assert Aerial.stepCost(tag,true)>=4 && Aerial.stepCost(tag,false)<=7;
+            }
+            assert Aerial.speed(tag,FLOW|SENSE,true,false)<=.065f;
+            assert Aerial.step(tag,FLOW,look).x<=1.601;
+            assert Aerial.cooldown(tag)>=3;
+        }
+        assert Aerial.stepCost(tag,true)==4;
         System.out.println("PASS aerial migration, purchases and movement");
     }
 }

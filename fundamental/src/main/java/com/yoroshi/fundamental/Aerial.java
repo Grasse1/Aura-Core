@@ -40,9 +40,10 @@ final class Aerial {
     }
 
     static float speed(CompoundTag t,int flags,boolean climb,boolean sneak) {
-        float speed=.025f+.01f*stage(t,6)+(has(t,6,1)?.01f:0)
-            +(has(t,6,4)&&(flags&FLOW)!=0?.008f:0)+(has(t,6,6)&&(flags&SENSE)!=0?.006f:0)
-            +(climb && has(t,6,2)?.01f:0);
+        float speed=.028f+.007f*stage(t,6)+(has(t,6,1)?.006f:0)
+            +(has(t,6,4)&&(flags&FLOW)!=0?.005f:0)+(has(t,6,6)&&(flags&SENSE)!=0?.006f:0)
+            +(climb && has(t,6,2)?.005f:0);
+        speed=Math.min(speed,.065f);
         return sneak && has(t,6,7)?speed*.4f:speed;
     }
 
@@ -56,17 +57,26 @@ final class Aerial {
         p.onUpdateAbilities();
     }
 
+    static int flightCost(boolean moving,boolean sprinting) {
+        return !moving?3:sprinting?7:5;
+    }
+
+    static double flightDiscount(CompoundTag t,double aptitude,boolean low) {
+        double base=.4*Math.tanh(.025*Math.max(0,t.getInt("Control")))+Math.max(0,aptitude);
+        return Math.min(.60,base+(has(t,6,3)?.12:0)+(has(t,6,8)&&low?.10:0));
+    }
+
     static int stepCost(CompoundTag t,boolean wounded) {
-        return 12-(has(t,7,3)?3:0)-(has(t,7,8)&&wounded?3:0);
+        return 7-(has(t,7,3)?1:0)-(has(t,7,8)&&wounded?1:0)-(t.getInt("Control")>=50?1:0);
     }
 
     static int cooldown(CompoundTag t) {
-        return 4-(has(t,7,2)?1:0)-(has(t,7,7)?1:0);
+        return 5-(has(t,7,2)?1:0)-(has(t,7,7)?1:0);
     }
 
     static Vec3 step(CompoundTag t,int flags,Vec3 look) {
-        double speed=.78+.22*stage(t,7)+(has(t,7,1)?.25:0)
-            +(has(t,7,6)&&(flags&FLOW)!=0?.2:0);
-        return new Vec3(look.x*speed,.36+look.y*.55+(has(t,7,4)?.24:0),look.z*speed);
+        double speed=.92+.14*stage(t,7)+(has(t,7,1)?.14:0)
+            +(has(t,7,6)&&(flags&FLOW)!=0?.12:0);
+        return new Vec3(look.x*speed,.36+look.y*.46+(has(t,7,4)?.14:0),look.z*speed);
     }
 }
