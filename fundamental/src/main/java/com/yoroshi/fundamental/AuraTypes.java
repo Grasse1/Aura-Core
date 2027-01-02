@@ -69,14 +69,15 @@ public final class AuraTypes {
     }
 
     static void reroll(CompoundTag tag) {
+        var old=tag.copy();
         var identity=roll(java.util.concurrent.ThreadLocalRandom.current(),
                 read(SINGLE),read(DOUBLE),read(RARE),read(MIX));
         tag.putString("Primary",identity.primary.name());
         tag.remove("Secondary");
         tag.remove("PowerSeed");
         tag.remove("ProfileBound");
-        awaken(tag);
         identity.secondary.ifPresent(type -> tag.putString("Secondary",type.name()));
+        if(Practice.level(tag)>=11) rollPowers(tag,old);
     }
 
     static void bindProfile(IAuraData data,CompoundTag tag) {
@@ -94,8 +95,42 @@ public final class AuraTypes {
 
     private static void awaken(CompoundTag tag) {
         if(Practice.level(tag)<11) return;
+        if(!tag.contains("PowerSeed")) rollPowers(tag,new CompoundTag());
         tag.putBoolean("Awake",true);
-        if(!tag.contains("PowerSeed")) tag.putLong("PowerSeed",java.util.concurrent.ThreadLocalRandom.current().nextLong());
+    }
+
+    public static final int POOL_SIZE=7;
+    public static boolean expanded(ServerPlayer player) {
+        return AuraDataAccess.get(player).resolve().map(Practice::stats)
+            .map(tag -> tag.getBoolean("ExpandedPool")).orElse(false);
+    }
+
+    // Old saves used two low bits. New saves reserve one nibble per slot.
+    public static int slot(Identity id,long seed,boolean expanded,int index) {
+        if(expanded) return (int)((seed >>> (4*index))&15)%POOL_SIZE;
+        if(index==1 && id.secondary().orElse(null)==id.primary()) return 1-(int)(seed&1);
+        return (int)((seed>>>index)&1);
+    }
+
+    static void rollPowers(CompoundTag tag,CompoundTag old) {
+        var rng=java.util.concurrent.ThreadLocalRandom.current();
+        var previous=readIdentity(old);
+        long seed=rng.nextLong() & ~255L;
+        String[] keys={"Primary","Secondary"};
+        for(int i=0;i<2 && tag.contains(keys[i]);i++) {
+            String type=tag.getString(keys[i]);
+            List<Integer> choices=new ArrayList<>();
+            for(int n=0;n<POOL_SIZE;n++) choices.add(n);
+            if(previous.isPresent() && old.contains("PowerSeed")) {
+                for(int j=0;j<2;j++) if(type.equals(old.getString(keys[j])))
+                    choices.remove(Integer.valueOf(slot(previous.get(),old.getLong("PowerSeed"),old.getBoolean("ExpandedPool"),j)));
+            }
+            if(i==1 && type.equals(tag.getString("Primary"))) choices.remove(Integer.valueOf((int)(seed&15)));
+            seed|=(long)choices.get(rng.nextInt(choices.size()))<<(4*i);
+        }
+        tag.putLong("PowerSeed",seed);
+        tag.putBoolean("ExpandedPool",true);
+        tag.putBoolean("Awake",true);
     }
 
     public static Optional<Long> powerSeed(ServerPlayer player) {

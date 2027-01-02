@@ -21,7 +21,13 @@ public final class Awakening {
     enum Power {
         FIST("Iron Fist"), SKIN("Stone Skin"), PULSE("Far Pulse"), BOLT("Bolt Ward"),
         EDGE("Forged Edge"), AEGIS("Woven Aegis"), SHIFT("Night Shift"), FLAME("Emberform"),
-        GRIP("Ground Bind"), REPEL("Repulsion"), ECHO("Last Echo"), VOID("Void Mantle"), GRAVITY("Gravity");
+        GRIP("Ground Bind"), REPEL("Repulsion"), ECHO("Last Echo"), VOID("Void Mantle"), GRAVITY("Gravity"),
+        RUSH("Rush"), DIAMOND("Diamond Hide"), TITAN("Titan Lift"), FADE("Fade"), SPRING("Spring Tendons"),
+        LANCE("Sky Lance"), BEACON("Beacon Shot"), GALE("Gale Arrow"), PIN("Pin Shot"), SNIPER("Horizon"),
+        THORNS("Briar Armor"), SHELL("Crystal Shell"), FANG("Sawtooth"), NET("Silk Net"), HAMMER("Forge Hammer"),
+        INFERNO("Inferno"), TIDE("Tide"), FROST("Frost"), HONEY("Honey"), MEND("Mending Light"),
+        DRAIN("Siphon"), DRAG("Marionette"), CHILL("Cold Touch"), WEAKEN("Wither Grip"), BLIND("Blackout"),
+        FATE("Fate Breaker"), REVERSAL("Reversal"), ECLIPSE("Eclipse"), RIFT("Rift"), OMEN("Omen");
         final String label;
         Power(String label) { this.label=label; }
     }
@@ -39,22 +45,28 @@ public final class Awakening {
     }
 
     static List<Power> select(AuraTypes.Identity id,long seed) {
-        boolean first=(seed&1)!=0;
-        var a=pick(id.primary(),first);
-        if(id.secondary().isEmpty()) return List.of(a);
-        var b=id.secondary().get();
-        return List.of(a,pick(b,b==id.primary()?!first:(seed&2)!=0));
+        return select(id,seed,false);
+    }
+
+    private static final Power[] CATALOG=Power.values();
+    static Power entry(AuraTypes.Type type,int slot) {
+        return slot<2?pick(type,slot==1):CATALOG[Power.RUSH.ordinal()+5*type.ordinal()+slot-2];
+    }
+
+    static List<Power> select(AuraTypes.Identity id,long seed,boolean modern) {
+        Power first=entry(id.primary(),AuraTypes.slot(id,seed,modern,0));
+        if(id.secondary().isEmpty()) return List.of(first);
+        return List.of(first,entry(id.secondary().get(),AuraTypes.slot(id,seed,modern,1)));
     }
 
     private static List<Power> powers(ServerPlayer p,AuraTypes.Identity id) {
         var dev=Developer.get(p);
-        if(dev==null) return AuraTypes.powerSeed(p).map(seed -> select(id,seed)).orElse(List.of());
+        if(dev==null) return AuraTypes.powerSeed(p).map(seed -> select(id,seed,AuraTypes.expanded(p))).orElse(List.of());
         Set<Power> active=new LinkedHashSet<>();
         if(dev.all) active.addAll(EnumSet.allOf(Power.class));
         else if(dev.type!=null) {
-            active.add(pick(dev.type,false));
-            active.add(pick(dev.type,true));
-        } else if(id!=null) AuraTypes.powerSeed(p).ifPresent(seed -> active.addAll(select(id,seed)));
+            for(int i=0;i<AuraTypes.POOL_SIZE;i++) active.add(entry(dev.type,i));
+        } else if(id!=null) AuraTypes.powerSeed(p).ifPresent(seed -> active.addAll(select(id,seed,AuraTypes.expanded(p))));
         for(String key:dev.added) active.add(Power.valueOf(key));
         active.removeIf(power -> dev.removed.contains(power.name()));
         return List.copyOf(active);
@@ -79,6 +91,7 @@ public final class Awakening {
         float factor=1;
         for(var power:powers(p,identity.orElse(null))) {
             factor+=switch(power) {
+                default -> Gifts.trigger(power,p,other,attack,direct);
                 case GRAVITY -> {
                     if(dev!=null && attack && p.distanceToSqr(other)<=144*dev.range*dev.range) {
                         var pull=p.position().subtract(other.position()).normalize().scale(.65);
@@ -102,6 +115,6 @@ public final class Awakening {
             };
         }
         if(attack && dev!=null) factor*=dev.damage;
-        if(factor!=1) event.setAmount(event.getAmount()*factor);
+        if(factor!=1) event.setAmount(event.getAmount()*Math.max(0,factor));
     }
 }

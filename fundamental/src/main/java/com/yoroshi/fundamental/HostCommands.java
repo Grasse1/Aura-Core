@@ -23,8 +23,9 @@ public final class HostCommands {
 
     static void install(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("aurareroll").requires(HostCommands::canReroll)
-            .executes(c -> reroll(c.getSource()))
-            .then(Commands.literal("confirm").executes(c -> reroll(c.getSource()))));
+            .executes(c -> reroll(c.getSource(),false))
+            .then(Commands.literal("power").executes(c -> reroll(c.getSource(),true)))
+            .then(Commands.literal("confirm").executes(c -> reroll(c.getSource(),false))));
         dispatcher.register(Commands.literal("aura").requires(HostCommands::host)
             .then(Commands.literal("unlockall").executes(c -> run(c.getSource(),Operation.UNLOCK,0)))
             .then(Commands.literal("restore").executes(c -> run(c.getSource(),Operation.RESTORE,0)))
@@ -50,15 +51,20 @@ public final class HostCommands {
         return host(source) && source.hasPermission(2);
     }
 
-    private static int reroll(CommandSourceStack source) {
+    private static int reroll(CommandSourceStack source,boolean onlyPower) {
         if(!canReroll(source)) return 0;
         var player=(ServerPlayer)source.getEntity();
         var data=AuraDataAccess.get(player).resolve().orElse(null);
         if(data==null || !player.isAlive()) return 0;
         var tag=Practice.stats(data);
-        if(AuraTypes.readIdentity(tag).isEmpty()) {
+        if(Practice.level(tag)<11 || AuraTypes.readIdentity(tag).isEmpty()) {
             source.sendFailure(Component.literal("Awaken your aura first."));
             return 0;
+        }
+        if(onlyPower) {
+            AuraTypes.rollPowers(tag,tag.copy());
+            player.sendSystemMessage(Component.literal("Powers rerolled • Aura types preserved"));
+            return 1;
         }
         AuraTypes.reroll(tag);
         AuraTypes.bindProfile(data,tag);
