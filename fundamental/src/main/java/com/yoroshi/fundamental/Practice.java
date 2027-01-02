@@ -20,7 +20,14 @@ import static com.yoroshi.fundamental.Mastery.*;
 @Mod.EventBusSubscriber(modid=ID)
 public final class Practice {
     static final int FLOW=1, SENSE=2, VEIL=4, REST=8, AIR=16;
-    private int wingTicks, stepCooldown;
+    private int testAir, stepCooldown;
+
+    boolean selectTestAir(int technique) {
+        if(!testing || (technique!=6 && technique!=7)) return false;
+        flags&=~AIR;
+        testAir=technique;
+        return true;
+    }
     private static final Map<Player,Practice> sessions = new WeakHashMap<>();
     private int flags, burstTicks;
     private final int[] debounce=new int[Action.values().length];
@@ -57,6 +64,7 @@ public final class Practice {
     void testAll(boolean enabled) {
         if(testing==enabled) return;
         testing=enabled;
+        testAir=0;
         flags=burstTicks=veilPower=restTime=0;
         sent=null;
     }
@@ -65,6 +73,8 @@ public final class Practice {
     CompoundTag techniques(CompoundTag saved) {
         if(!testing) return saved;
         var copy=saved.copy();
+        int choice=airChoice(saved);
+        copy.putInt("AirChoice",testAir!=0?testAir:choice>0?choice:6);
         for(int i=0;i<TECH.length;i++) {
             int n=PATHS[i].length;
             copy.putIntArray("Tree"+i,java.util.stream.IntStream.rangeClosed(1,n).toArray());
@@ -162,7 +172,7 @@ public final class Practice {
         if (p==null || !p.isAlive() || p.isSpectator()) return;
         var state=session(p);
         if (state.debounce[action.ordinal()]>0) return;
-        state.debounce[action.ordinal()]=4;
+        state.debounce[action.ordinal()]=action==Action.STEP?1:4;
         AuraDataAccess.withData(p,d -> state.perform(p,d,action));
     }
 
@@ -179,19 +189,25 @@ public final class Practice {
             return;
         }
         int technique=switch(action) { case FLOW->0; case REST->1; case SENSE->2; case VEIL->3; case BURST->4; case GIVE->5; case FLIGHT->6; case STEP->7; };
+        if(technique>=6 && airChoice(tag)!=technique) return;
         if(stage(tag,technique)==0) { say(p,"Unlock "+TECH[technique]+" I in Technique Paths"); return; }
         if (action!=Action.REST && e.getEnergy()==0) { say(p,"Meditate to restore aura"); return; }
         switch(action) {
             case FLIGHT -> {
                 if((flags&AIR)!=0) { flags&=~AIR; say(p,"Flight released"); return; }
                 int cost=has(tag,6,5)?1:3;
-                if(!Aerial.allowed(p) || e.getEnergy()<=cost) { say(p,"Flight unavailable"); return; }
+                if(!Aerial.allowed(p) || p.getAbilities().mayfly || e.getEnergy()<=cost) { say(p,"Flight unavailable"); return; }
                 e.extract(cost,false);
                 flags=(flags&~REST)|AIR;
-                wingTicks=0;
+                var abilities=p.getAbilities();
+                saved.putFloat("FlightGrant",abilities.getFlyingSpeed());
+                abilities.mayfly=abilities.flying=true;
+                abilities.setFlyingSpeed(Aerial.speed(tag,flags,false,false));
+                p.onUpdateAbilities();
                 say(p,"Flight active");
             }
             case STEP -> {
+                if(p.onGround() || p.getAbilities().mayfly) return;
                 int cost=Aerial.stepCost(tag,p.getHealth()<p.getMaxHealth()/2);
                 if(!Aerial.allowed(p) || stepCooldown>0 || e.getEnergy()<cost) {
                     say(p,stepCooldown>0?"Air Step recovering":"Air Step needs clear movement and "+cost+" aura");
@@ -199,7 +215,7 @@ public final class Practice {
                 }
                 e.extract(cost,false);
                 flags&=~REST;
-                stepCooldown=delay(Aerial.cooldown(tag,flags));
+                stepCooldown=delay(Aerial.cooldown(tag));
                 Aerial.move(p,Aerial.step(tag,flags,p.getLookAngle()),has(tag,7,5));
                 practice(p,tag,7,habit(p,e));
             }
@@ -302,13 +318,17 @@ public final class Practice {
     }
 
     @SubscribeEvent
-    public static void logout(PlayerEvent.PlayerLoggedOutEvent e) { sessions.remove(e.getEntity()); }
+    public static void logout(PlayerEvent.PlayerLoggedOutEvent e) {
+        sessions.remove(e.getEntity());
+        if(e.getEntity() instanceof ServerPlayer p) AuraDataAccess.withData(p,d->Aerial.release(p,stats(d)));
+    }
 
     @SubscribeEvent
     public static void tick(TickEvent.PlayerTickEvent event) {
         if (event.phase!=TickEvent.Phase.END || !(event.player instanceof ServerPlayer p)
                 || p instanceof FakePlayer) return;
         if (!p.isAlive() || p.isSpectator()) {
+            AuraDataAccess.withData(p,d->Aerial.release(p,stats(d)));
             var old=sessions.remove(p);
             if(old!=null && old.developer!=null) Developer.refresh(p);
             return;
@@ -328,12 +348,15 @@ public final class Practice {
         if (burstTicks>0) burstTicks--;
         if(stepCooldown>0) stepCooldown--;
         if((flags&AIR)!=0) {
-            if(!Aerial.allowed(p) || energy.getEnergy()==0) flags&=~AIR;
+            var abilities=p.getAbilities();
+            if(!Aerial.allowed(p) || !abilities.flying || energy.getEnergy()==0 || airChoice(tag)!=6)
+                flags&=~AIR;
             else {
                 p.fallDistance=0;
-                if(wingTicks--<=0) {
-                    Aerial.move(p,Aerial.flight(tag,flags,p.getLookAngle(),p.isShiftKeyDown()),true);
-                    wingTicks=9;
+                float speed=Aerial.speed(tag,flags,p.getXRot()<-20,p.isShiftKeyDown());
+                if(abilities.getFlyingSpeed()!=speed) {
+                    abilities.setFlyingSpeed(speed);
+                    p.onUpdateAbilities();
                 }
             }
         }
@@ -424,6 +447,7 @@ public final class Practice {
         }
         // Reapply on every transition, including exhaustion on this tick.
         if(energy.getEnergy()==0) flags &= ~(FLOW|SENSE|VEIL|AIR);
+        if((flags&AIR)==0) Aerial.release(p,saved);
         boolean active=(flags&FLOW)!=0;
         if(p.tickCount%5==0 || active!=appliedFlow) {
             apply(p,tag,active,energy.getEnergy()>=energy.getCapacity()*.75);

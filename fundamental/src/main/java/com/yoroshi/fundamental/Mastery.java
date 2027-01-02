@@ -31,8 +31,8 @@ final class Mastery {
         {"Stronger while still","Stronger while walking","Stronger in darkness","Lower drain","Stronger at night","Stronger while sneaking","Stronger at low health","Maintain Flow while concealed"},
         {"Wider blast","Dash forward","Reflect incoming shots","Greater force","Faster cooldown on hit","Lower cost","Shorter cooldown","Larger aftershock"},
         {"Larger transfers","Restore a little health","Give more to injured","Longer reach","Share more up close","Boost depleted allies","Give more at high aura","Extend the aura tether"},
-        {"Fly faster","Climb faster","Reduce flight drain","Fly faster with Flow","Lower launch cost","Fly faster with Sense","Brake to a hover while sneaking","Lower drain below half aura"},
-        {"Dash farther","Shorter cooldown","Spend less aura","Launch higher","Reset fall distance","Dash farther with Flow","Shorter cooldown in flight","Cheaper at low health"}
+        {"Fly faster","Fly faster while aiming up","Reduce flight drain","Fly faster with Flow","Lower launch cost","Fly faster with Sense","Greater precision while sneaking","Lower drain below half aura"},
+        {"Dash farther","Shorter cooldown","Spend less aura","Launch higher","Reset fall distance","Dash farther with Flow","Faster repeated steps","Cheaper at low health"}
     };
 
     static void migrate(CompoundTag t) {
@@ -48,6 +48,7 @@ final class Mastery {
     static int cost(CompoundTag t,int i) { return read(FIRST)+count(t,i)*read(STEP); }
     static int price(CompoundTag t,int i,int slot) {
         if(i==-1) return 1;
+        if(slot==-4 && (i==6 || i==7)) return 0;
         if(i<0 || i>=TECH.length) return -1;
         return slot<0?5*(stage(t,i)+1):cost(t,i);
     }
@@ -179,8 +180,19 @@ final class Mastery {
                 .stripTrailingZeros().toPlainString();
     }
 
+    // Older characters may own both. Keep their investment and require a one-time decision.
+    static int airChoice(CompoundTag t) {
+        boolean flight=stage(t,6)>0, step=stage(t,7)>0;
+        if(flight && step) {
+            int selected=t.getInt("AirChoice");
+            return selected==6 || selected==7 ? selected : -1;
+        }
+        return flight?6:step?7:0;
+    }
+
     static CompoundTag visible(CompoundTag t) {
         var out=new CompoundTag();
+        out.putInt("AirChoice",airChoice(t));
         out.putInt("Points",points(t));
         out.putInt("Reserve",reserve(t));
         out.putString("BaseCaps","Outside Flow   Damage +"+read(DAMAGE_CAP)+"%   Speed +"+read(SPEED_CAP)+"%");
@@ -214,6 +226,14 @@ final class Mastery {
         }
         if(!t.getBoolean("PaidRanks") || technique<0 || technique>=TECH.length) return false;
         if((technique==2 || technique==3) && level(t)<10) return false;
+        if(technique==6 || technique==7) {
+            int selected=airChoice(t);
+            if(selected==-1 && slot==-4) {
+                t.putInt("AirChoice",technique);
+                return true;
+            }
+            if(selected!=0 && selected!=technique) return false;
+        }
         int rank=stage(t,technique);
         if(slot<0) {
             if(rank>=3 || slot!=-(rank+1)) return false;
@@ -222,6 +242,7 @@ final class Mastery {
             if(points(t)-reserve(t)+grant<fee) return false;
             t.putInt("RankSpent",t.getInt("RankSpent")+fee-grant);
             t.putInt("Rank"+technique,rank+1);
+            if(technique==6 || technique==7) t.putInt("AirChoice",technique);
             return true;
         }
         int[] tree=t.getIntArray("Tree"+technique);

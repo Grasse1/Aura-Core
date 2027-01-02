@@ -67,8 +67,8 @@ public final class Display {
     public static class Bindings {
         @SubscribeEvent
         public static void register(RegisterKeyMappingsEvent e) {
-            String[] names={"Aura flow","Sensing","Concealment","Meditation","Burst","Transfer","Flight","Air Step","Aura Mastery","Technique Paths"};
-            String defaults="GHJMBVUIKN";
+            String[] names={"Aura flow","Sensing","Concealment","Meditation","Burst","Transfer","Aura Mastery","Technique Paths"};
+            String defaults="GHJMBVKN";
             for(int i=0;i<names.length;i++) {
                 var key=new KeyMapping(names[i],InputConstants.Type.KEYSYM,defaults.charAt(i),"Aura Fundamental");
                 keys.add(key);
@@ -83,6 +83,7 @@ public final class Display {
             Practice.boostMining(event,view.mastery().getInt("Strength"));
     }
 
+    private static final Aerial.Jumps jumps=new Aerial.Jumps();
     static void receive(View v) {
         view=v;
         for(var t:v.traces()) if(t.burst()) waves.putIfAbsent(t.id(),clock);
@@ -91,6 +92,7 @@ public final class Display {
     @SubscribeEvent
     public static void leave(ClientPlayerNetworkEvent.LoggingOut e) {
         view=null;
+        jumps.reset();
         threat=null;
 
         waves.clear();
@@ -99,14 +101,23 @@ public final class Display {
 
     @SubscribeEvent
     public static void input(TickEvent.ClientTickEvent e) {
-        if(e.phase!=TickEvent.Phase.END || MC.player==null || MC.isPaused()) return;
+        if(e.phase!=TickEvent.Phase.END) return;
+        if(MC.player==null || MC.isPaused()) { jumps.reset(); return; }
+        var player=MC.player;
+        if(view==null || MC.screen!=null || !MC.isWindowActive() || !player.isAlive()
+                || player.getAbilities().mayfly || player.isPassenger() || player.isFallFlying()
+                || player.isInWater() || player.isInLava()) jumps.reset();
+        else {
+            Action jump=jumps.update(view.mastery().getInt("AirChoice"),MC.options.keyJump.isDown(),player.onGround());
+            if(jump!=null) NET.sendToServer(jump);
+        }
         clock++;
         settle();
         checkShots();
         waves.values().removeIf(start -> clock-start>17);
         for(int i=0;i<keys.size();i++) while(keys.get(i).consumeClick()) {
             if(MC.screen!=null) continue;
-            if(i>=Action.values().length) { if(view!=null) MC.setScreen(new MasteryScreen(i==9)); }
+            if(i>=6) { if(view!=null) MC.setScreen(new MasteryScreen(i==7)); }
             else NET.sendToServer(Action.values()[i]);
         }
     }

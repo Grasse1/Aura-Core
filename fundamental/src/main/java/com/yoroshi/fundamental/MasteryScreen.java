@@ -89,6 +89,15 @@ final class MasteryScreen extends Screen {
         int rank=state.getInt("Stage"+tech);
         int free=state.getInt("Points")-state.getInt("Reserve");
         boolean locked=(tech==2 || tech==3) && !state.getBoolean("Testing") && Display.view.level()<10;
+        if(tech>=6) {
+            int chosen=state.getInt("AirChoice");
+            boolean test=state.getBoolean("Testing");
+            if(chosen==-1 || test) {
+                button(102,67,92,test?"Test this":"Keep this",chosen!=tech,()->
+                    confirm(new Choice(tech,-4,0),TECH[tech],test?"Temporary test selection":"Permanently locks "+TECH[13-tech]));
+            }
+            locked=chosen!=0 && chosen!=tech;
+        }
         for(int r=1;r<=3;r++) {
             int step=r, fee=r*5;
             String label="I".repeat(r)+(rank>=r?"  +":"  "+fee+" pts");
@@ -100,8 +109,8 @@ final class MasteryScreen extends Screen {
                     case 2 -> "Sense within "+Practice.range(step)+" blocks";
                     case 3 -> "Base veil strength "+step+" / 5";
                     case 4 -> step==1?"Release a shockwave":"Increase knockback";
-                    case 6 -> "Flight speed rank "+step;
-                    case 7 -> "Dash distance rank "+step;
+                    case 6 -> step==1?"Permanently locks Air Step":"Flight speed rank "+step;
+                    case 7 -> step==1?"Permanently locks Flight":"Dash distance rank "+step;
                     default -> "Share up to "+(15+2*(step-1))+" aura";
                 }));
         }
@@ -111,12 +120,13 @@ final class MasteryScreen extends Screen {
             boolean owned=id>0 && has(state,tech,id);
             String name=id==0?"???":PATHS[tech][id-1];
             button(209,branchY(i,tree.length),93,(owned?"§b+ ":"")+font.plainSubstrByWidth(name,owned?77:87),
-                id>0 && !owned && rank==3 && count(state,tech)<limit(tree.length) && free>=price,
+                !locked && id>0 && !owned && rank==3 && count(state,tech)<limit(tree.length) && free>=price,
                 ()->confirm(new Choice(tech,slot,price),name,EFFECT[tech][id-1]));
         }
     }
 
     private int quote(int technique,int slot) {
+        if(slot==-4) return 0;
         return slot<0?(state.getInt("Stage"+technique)+1)*5:state.getInt("Cost"+technique);
     }
 
@@ -147,7 +157,7 @@ final class MasteryScreen extends Screen {
         if(pending!=null) {
             g.drawCenteredString(font,question,x+155,y+62,MINT);
             g.drawCenteredString(font,benefit,x+155,y+85,TEXT);
-            g.drawCenteredString(font,pending.technique()<0?"Spend one point permanently?":"Spend "+quoted+" points permanently?",x+155,y+116,GOLD);
+            g.drawCenteredString(font,pending.slot()==-4?"Confirm selection?":pending.technique()<0?"Spend one point permanently?":"Spend "+quoted+" points permanently?",x+155,y+116,GOLD);
         } else if(tab==3) {
             if(abilities) {
                 g.drawCenteredString(font,"Abilities",x+155,y+58,MINT);
@@ -170,7 +180,8 @@ final class MasteryScreen extends Screen {
             int rank=state.getInt("Stage"+tech);
             int n=state.getIntArray("Tree"+tech).length;
             boolean locked=(tech==2 || tech==3) && !state.getBoolean("Testing") && Display.view.level()<10;
-            text(g,102,53,locked?"Level 10":rank==0?"Ranks":TECH[tech]+" "+"I".repeat(rank),MINT);
+            int air=state.getInt("AirChoice");
+            text(g,102,53,tech>=6 && air!=0 && air!=tech?(air==-1?"Choose one":"Locked"):locked?"Level 10":rank==0?"Ranks":TECH[tech]+" "+"I".repeat(rank),MINT);
             int line=0xFF567B89;
             g.fill(x+194,y+121,x+200,y+122,line);
             g.fill(x+199,y+branchY(0,n)+8,x+200,y+branchY(n-1,n)+9,line);
