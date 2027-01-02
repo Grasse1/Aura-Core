@@ -33,7 +33,7 @@ final class Cast {
 
     static void hit(ServerPlayer p,LivingEntity target,Combat.Move move) {
         switch(move) {
-            case PUNCH,LANCE,SNIPER -> {}
+            case LANCE,SNIPER -> {}
             case FIST -> push(p,target,.6,.15);
             case PULSE -> push(p,target,.45,.1);
             case EDGE -> buff(p,DIG_SPEED,50,0);

@@ -3,7 +3,7 @@ loaderVersion="[47,48)"
 license="All Rights Reserved"
 [[mods]]
 modId="aurapowers"
-version="1.12.0"
+version="1.12.1"
 displayName="Aura Powers"
 description="Awaken powers and combat moves during Flow."
 [[dependencies.aurapowers]]

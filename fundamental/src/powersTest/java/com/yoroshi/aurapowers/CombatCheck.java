@@ -28,12 +28,18 @@ public class CombatCheck {
             assert state.ready[move.ordinal()]==300+2*move.cooldown;
         }
         var tag=new net.minecraft.nbt.CompoundTag();
-        assert equipped(tag,5)==Move.EMPTY && equipped(tag,0)==Move.PUNCH;
+        for(int i=0;i<6;i++) {
+            assert equipped(tag,i)==Move.EMPTY;
+            for(String old:java.util.List.of("PUNCH","JAB")) {
+                tag.putString("Slot"+i,old);
+                assert equipped(tag,i)==Move.EMPTY;
+            }
+        }
         tag.putString("Slot1","SWEEP");
         assert equipped(tag,1)==Move.EMPTY;
         var rolls=options(java.util.List.of(Awakening.Power.TIDE,Awakening.Power.FROST));
-        assert rolls.equals(java.util.EnumSet.of(Move.EMPTY,Move.PUNCH,Move.TIDE,Move.FROST));
-        assert options(java.util.List.of(Awakening.Power.values())).size()==45;
+        assert rolls.equals(java.util.EnumSet.of(Move.EMPTY,Move.TIDE,Move.FROST));
+        assert options(java.util.List.of(Awakening.Power.values())).size()==44;
         assert !assign(tag,-1,0) && !assign(tag,6,0) && !assign(tag,0,255);
         for(int slot=0;slot<6;slot++) for(var m:Move.values()) {
             assert assign(tag,slot,m.ordinal()) && equipped(tag.copy(),slot)==m;

@@ -27,7 +27,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 public final class Combat {
     private Combat() {}
     enum Move {
-        PUNCH("Punch",5,12,3.5,4), EMPTY("Empty",0,0,0,0),
+        EMPTY("Empty",0,0,0,0),
         FIST(12,36,3.5,8), SKIN(16,180), PULSE(14,45,18,6), BOLT(14,160),
         EDGE(12,35,5,7), AEGIS(20,240), SHIFT(12,140), FLAME(14,50,9,5),
         GRIP(14,80,4,4), REPEL(12,45,5,3), ECHO(18,200), VOID(20,200),
@@ -51,7 +51,7 @@ public final class Combat {
     }
 
     static EnumSet<Move> options(List<Awakening.Power> powers) {
-        var set=EnumSet.of(Move.PUNCH,Move.EMPTY);
+        var set=EnumSet.of(Move.EMPTY);
         for(var power:powers) set.add(Move.valueOf(power.name()));
         return set;
     }
@@ -75,7 +75,7 @@ public final class Combat {
         if(slot<0 || slot>=6) return Move.EMPTY;
         String name=tag.getString("Slot"+slot);
         for(var m:Move.values()) if(m.name().equals(name)) return m;
-        return slot==0 || name.equals("JAB")?Move.PUNCH:Move.EMPTY;
+        return Move.EMPTY;
     }
 
     static boolean assign(CompoundTag tag,int slot,int move) {
@@ -102,7 +102,7 @@ public final class Combat {
     }
     static void register() {
         channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("aurapowers","combat"),
-            () -> "3","3"::equals,"3"::equals);
+            () -> "4","4"::equals,"4"::equals);
         channel.messageBuilder(Hold.class,1,NetworkDirection.PLAY_TO_SERVER)
             .encoder((m,b)->b.writeBoolean(m.up)).decoder(b->new Hold(b.readBoolean()))
             .consumerMainThread((m,c)->Guard.input(c.get().getSender(),m.up)).add();
