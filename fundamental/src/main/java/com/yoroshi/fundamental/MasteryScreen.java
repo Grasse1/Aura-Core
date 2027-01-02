@@ -62,7 +62,7 @@ final class MasteryScreen extends Screen {
             });
         }
         if(tab==3) {
-            if(!abilities && Display.movesets!=null) button(92,139,126,"Movesets",true,Display.movesets);
+            if(Display.movesets!=null) button(92,139,126,abilities?"Equip moves":"Movesets",true,Display.movesets);
             button(92,164,126,abilities?"Back":"Abilities",state.contains("Primary"),()->{
                 abilities=!abilities;page=0;init();
             });
@@ -163,7 +163,7 @@ final class MasteryScreen extends Screen {
                 g.drawCenteredString(font,"Abilities",x+155,y+58,MINT);
                 if(!state.contains("Ability0")) g.drawCenteredString(font,"???",x+155,y+103,TEXT);
                 for(int i=0;i<5;i++) g.drawCenteredString(font,font.plainSubstrByWidth(
-                    state.getString("Ability"+(5*page+i)),270),x+155,y+79+i*15,TEXT);
+                    state.getString("Ability"+(5*page+i)),270),x+155,y+72+i*13,TEXT);
             } else {
                 text(g,20,65,state.contains("Primary")?"Awakened":"Dormant",MINT);
                 text(g,20,97,"Primary",TEXT);

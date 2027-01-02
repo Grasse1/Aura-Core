@@ -59,9 +59,9 @@ public final class Awakening {
         return List.of(first,entry(id.secondary().get(),AuraTypes.slot(id,seed,modern,1)));
     }
 
-    private static List<Power> powers(ServerPlayer p,AuraTypes.Identity id) {
+    static List<Power> powers(ServerPlayer p,AuraTypes.Identity id) {
         var dev=Developer.get(p);
-        if(dev==null) return AuraTypes.powerSeed(p).map(seed -> select(id,seed,AuraTypes.expanded(p))).orElse(List.of());
+        if(dev==null) return id==null?List.of():AuraTypes.powerSeed(p).map(seed -> select(id,seed,AuraTypes.expanded(p))).orElse(List.of());
         Set<Power> active=new LinkedHashSet<>();
         if(dev.all) active.addAll(EnumSet.allOf(Power.class));
         else if(dev.type!=null) {
