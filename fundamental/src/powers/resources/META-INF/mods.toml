@@ -3,9 +3,9 @@ loaderVersion="[47,48)"
 license="All Rights Reserved"
 [[mods]]
 modId="aurapowers"
-version="1.7.0"
+version="1.8.0"
 displayName="Aura Powers"
-description="Awaken passive powers during Flow."
+description="Awaken powers and combat moves during Flow."
 [[dependencies.aurapowers]]
 modId="forge"
 mandatory=true

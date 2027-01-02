@@ -16,7 +16,7 @@ The new defaults apply to existing worlds through new server config keys. To car
 
 ## Awakening
 
-Install the companion aurapowers-1.7.0.jar on both sides for passive powers. Remove older Aura Powers jars. This standalone companion replaces the legacy gameplay implementation and provides Flow passives and host testing controls. Build it via the powersJar task in Fundamental.
+Install the companion aurapowers-1.8.0.jar on both sides for combat and passive powers. Remove older Aura Powers jars. This standalone companion replaces the legacy gameplay implementation and provides combat moves, Flow passives and host testing controls. Build it via the powersJar task in Fundamental.
 
 Mastery caps at level 300 (29,900 XP, 4,190 earned points). Older characters above 300 keep their earned points. At level 11 the server saves a random power seed for each character, including existing characters already past 11. Each affinity grants one passive from a pair. Twin affinities get both. Check K → Abilities. Press G to use Flow. Effects apply during combat with living opponents.
 
@@ -143,10 +143,25 @@ Press J after buying Concealment I at Mastery 10 or above. By default, activatin
 
 For a LAN check, compare Sense II against Concealment I at 7 and 9 blocks. Expect a faint trace at 7 only. Crouching should hide it at both distances. Test damage, expiration, rapid toggling and exhaustion.
 
-## Host testing in Fundamental 1.11.0 and Powers 1.7.0
+## Host testing in Fundamental 1.11.0 and Powers 1.8.0
 
 Only the local integrated-server host may type `/aura developer on` or `/aura developer off`. Both forms intentionally stay out of suggestions, including for the host. The client may color the text red. Enter still sends it. This is a host permission, independent of username. LAN guests, console and dedicated servers are excluded.
 
 Test with a second LAN client. Check that neither client sees developer in autocomplete. Toggle on at level 1 and check that only the host sees power under aura. Verify direct entries from the guest have no effect. Enable Flow with G. Try `/aura power add fire` (Emberform increases damage against burning targets) and `/aura power add gravity` (pull on hit). Check `/aura power remove gravity`, `/aura power type creator`, and `/aura power unlimited` (toggle continuous refill). Damage scales outgoing Flow combat, range scales Gravity, Burst and Transfer, and cooldown scales new Burst and Air Step cooldowns. Each multiplier defaults to 1. Type selection previews both associated passives and clears exclusions. Added passives remain until removed.
 
 Disable mode and verify power disappears, test ranks close and the original classification and paths remain. Death, spectator mode and disconnect end the session. Normal experience, item changes, combat results and spending persist. Hidden suggestions do not prevent local command history or server logging.
+
+## Aura Powers 1.8.0 combat
+
+Requires Fundamental 1.11.0 and Core 1.5.0. Equip matching versions on both sides. Activate Flow after awakening at 11, or use developer mode and activate Flow. The three keyboard bindings in Controls → Aura Powers each have an alternate while Control is held. Rebind conflicting keys in other mods. Vanilla sprint can still activate while Control is held.
+
+| Key | Move | Aura | Cooldown |
+| --- | --- | ---: | ---: |
+| Z | Jab | 5 | 0.6 s |
+| X | Sweep up to five targets in front | 12 | 2 s |
+| C | Uppercut | 14 | 2.75 s |
+| Ctrl + Z | Driving Strike with knockback | 18 | 3.25 s |
+| Ctrl + X | Backstep | 8 | 1.5 s |
+| Ctrl + C | Guard the next frontal living attacker hit for 65% reduction within one second | 10 | 3.5 s |
+
+Test at close range with separate, unarmored targets. An empty attack spends no aura. Sweep can hit neutral creatures. Hold a key and check that it fires once. Repeat with each Ctrl key. Confirm chat and inventory input never fires a move. Check ally protection, disabled PvP, obstruction and cooldowns from a LAN guest. Developer damage, range, cooldown and unlimited settings apply to these moves.

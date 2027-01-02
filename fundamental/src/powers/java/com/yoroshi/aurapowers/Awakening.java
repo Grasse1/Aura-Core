@@ -14,6 +14,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid="aurapowers")
 public final class Awakening {
     public Awakening() {
+        Combat.register();
         AuraTypes.registerAbilities((player,id) -> powers(player,id).stream().map(p -> p.label).toList());
     }
 
