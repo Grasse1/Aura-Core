@@ -131,6 +131,12 @@ public final class Display {
         if(data==null) return;
         var energy=data.getEnergyStorage();
         int flags=view.flags();
+        if(view.mastery().contains("CreatorHP")) {
+            int hp=view.mastery().getInt("CreatorHP");
+            g.fill(7,55,189,73,0xDF170D30);
+            g.fill(8,70,8+180*hp/1000000,72,0xFFC884FF);
+            g.drawString(MC.font,"Creator HP  "+hp+" / 1000000",13,59,0xFFE5CBFF);
+        }
         if(flags==0 && view.cooldown()==0 && energy.getEnergy()==energy.getCapacity()) return;
         if((flags&2)!=0 && MC.player.isShiftKeyDown()) focus(g);
         int height=(flags&4)!=0?51:37;

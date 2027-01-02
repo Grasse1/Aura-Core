@@ -50,7 +50,8 @@ public final class Awakening {
         var dev=Developer.get(p);
         if(dev==null) return AuraTypes.powerSeed(p).map(seed -> select(id,seed)).orElse(List.of());
         Set<Power> active=new LinkedHashSet<>();
-        if(dev.type!=null) {
+        if(dev.all) active.addAll(EnumSet.allOf(Power.class));
+        else if(dev.type!=null) {
             active.add(pick(dev.type,false));
             active.add(pick(dev.type,true));
         } else if(id!=null) AuraTypes.powerSeed(p).ifPresent(seed -> active.addAll(select(id,seed)));

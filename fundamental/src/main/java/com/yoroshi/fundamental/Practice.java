@@ -66,6 +66,8 @@ public final class Practice {
         if(developer!=null && developer.unlimited) e.receive(e.getCapacity()-e.getEnergy(),false);
     }
 
+    void startCreator() { flags=FLOW; }
+
     void testAll(boolean enabled) {
         if(testing==enabled) return;
         testing=enabled;

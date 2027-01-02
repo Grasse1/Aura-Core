@@ -18,10 +18,21 @@ public final class AuraTypes {
         Type(String label) {this.label=label;}
     }
 
-    public record Identity(Type primary,Optional<Type> secondary) {
-        public Identity {
-            Objects.requireNonNull(primary);
-            if(primary==Type.SPECIAL && secondary.orElse(null)==Type.SPECIAL)
+    public static final class Identity {
+        private final Type primary;
+        private final Optional<Type> secondary;
+        public Type primary() { return primary; }
+        public Optional<Type> secondary() { return secondary; }
+        public Identity(Type primary,Optional<Type> secondary) { this(primary,secondary,false); }
+        @Override public boolean equals(Object o) {
+            return o instanceof Identity i && primary==i.primary && secondary.equals(i.secondary);
+        }
+        @Override public int hashCode() { return Objects.hash(primary,secondary); }
+        @Override public String toString() { return "Identity[primary="+primary+", secondary="+secondary+"]"; }
+        private Identity(Type primary,Optional<Type> secondary,boolean creator) {
+            this.primary=Objects.requireNonNull(primary);
+            this.secondary=Objects.requireNonNull(secondary);
+            if(!creator && primary==Type.SPECIAL && secondary.orElse(null)==Type.SPECIAL)
                 throw new IllegalArgumentException("Duplicate Special");
         }
         public int affinity(Type type) {
@@ -29,8 +40,12 @@ public final class AuraTypes {
         }
     }
 
+    private static final Identity CREATOR_MODE=new Identity(Type.SPECIAL,Optional.of(Type.SPECIAL),true);
+
     /** Server-side addon access. Empty until awakening. */
     public static Optional<Identity> awakened(ServerPlayer player) {
+        var dev=Developer.get(player);
+        if(dev!=null && dev.all) return Optional.of(CREATOR_MODE);
         return AuraDataAccess.get(player).resolve().map(Practice::stats).flatMap(AuraTypes::readIdentity);
     }
 
@@ -103,7 +118,9 @@ public final class AuraTypes {
         var dev=Developer.get(player);
         var current=readIdentity(tag);
         if(dev!=null) {
-            if(dev.type!=null) current=Optional.of(new Identity(dev.type,Optional.empty()));
+            out.putInt("CreatorHP",(int)Math.ceil(dev.reserve));
+            if(dev.all) current=Optional.of(CREATOR_MODE);
+            else if(dev.type!=null) current=Optional.of(new Identity(dev.type,Optional.empty()));
             out.putString("Primary","Developer");
         }
         current.ifPresent(identity -> {

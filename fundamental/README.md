@@ -1,6 +1,6 @@
-# Aura Fundamental 1.13.0
+# Aura Fundamental 1.14.0
 
-Install auracore-1.5.0.jar and aurafundamental-1.13.0.jar in the mods folder on each client and server. Use Minecraft 1.20.1, Forge 47.2.0 and Java 17. Start with a fresh test world. Older Aura Powers builds own overlapping controls and progression.
+Install auracore-1.5.0.jar and aurafundamental-1.14.0.jar in the mods folder on each client and server. Use Minecraft 1.20.1, Forge 47.2.0 and Java 17. Start with a fresh test world. Older Aura Powers builds own overlapping controls and progression.
 
 ## Aerial Basics
 
@@ -20,7 +20,7 @@ After Rank III and all permitted path purchases, the chosen aerial technique gai
 
 Only moving Flight samples and successful airborne steps count. The discounts apply after ordinary bonuses. Flight launch costs, other techniques and cooldowns remain unchanged. Step costs carry forward in twentieths of an aura point, including across relogs. At least one aura is required to act. Test mode previews Tier III on the selected technique without awarding permanent progress.
 
-## 1.13.0 upgrade
+## 1.14.0 upgrade
 
 Back up your world. Replace Fundamental on the server and clients. Press N to buy Flow I with five reserved starting points. Activate G and move to earn more points. Existing players retain their previously unlocked ranks and purchased paths.
 
@@ -30,7 +30,7 @@ The new defaults apply to existing worlds through new server config keys. To car
 
 ## Awakening
 
-Install the companion aurapowers-1.9.0.jar on both sides for combat and passive powers. Remove older Aura Powers jars. This standalone companion replaces the legacy gameplay implementation and provides combat moves, Flow passives and host testing controls. Build it via the powersJar task in Fundamental.
+Install the companion aurapowers-1.10.0.jar on both sides for combat and passive powers. Remove older Aura Powers jars. This standalone companion replaces the legacy gameplay implementation and provides combat moves, Flow passives and host testing controls. Build it via the powersJar task in Fundamental.
 
 Mastery caps at level 300 (29,900 XP, 4,190 earned points). Older characters above 300 keep their earned points. At level 11 the server saves a random power seed for each character, including existing characters already past 11. Each affinity grants one passive from a pair. Twin affinities get both. Check K → Abilities. Press G to use Flow. Effects apply during combat with living opponents.
 
@@ -48,7 +48,7 @@ For addon authors, use com.yoroshi.fundamental.AuraTypes.awakened(serverPlayer) 
 
 ## Meditation animation
 
-Press M on level ground. In third person the player settles into a seated position over 12 ticks and breathes on a four-second cycle. The HUD shows a breathing pulse in first person. Other players within 64 blocks can see the pose. Moving, taking damage or pressing M again ends it. Camera height and collision remain unchanged. All players and the server must use Fundamental 1.13.0 with Core 1.5.0. GeckoLib 4.7.4 is optional for smoother meditation transitions on the client.
+Press M on level ground. In third person the player settles into a seated position over 12 ticks and breathes on a four-second cycle. The HUD shows a breathing pulse in first person. Other players within 64 blocks can see the pose. Moving, taking damage or pressing M again ends it. Camera height and collision remain unchanged. All players and the server must use Fundamental 1.14.0 with Core 1.5.0. GeckoLib 4.7.4 is optional for smoother meditation transitions on the client.
 
 ## First lesson
 
@@ -88,13 +88,13 @@ Install the production jar from fundamental/build/libs alongside Core. The Core 
 
 For a client check, compare signatures at close range and past 20 blocks. Try an approaching arrow and a near miss. With a second player, compare equal and unequal concealment ranks, share energy into a nearly full pool and check that bursting reveals the sender.
 
-## Aura Mastery in 1.13.0
+## Aura Mastery in 1.14.0
 
 Press K for Attributes and Aura Types. Press N for Basics and Principles. Escape cancels a confirmation or closes the menu. Each level after 1 grants 10 points. Multiples of five grant 30 total instead. Existing levels count retroactively. Stamina affects passive recovery and meditation, Control reduces ongoing drain, Output strengthens Burst and Capacity adds five reserve units per point. Strength affects melee damage and mining speed. Speed affects movement. Endurance affects health and armor toughness.
 
 Each technique has 3–8 options including its new Principle. Existing discoveries stay in place. Purchase I, II and III for 5, 10 and 15 attribute points. At III, practice reveals hidden options. Permanent purchases cost 25, 40, 55 and 70 points per technique. Three or four options allow two purchases, five or six allow three, and seven or more allow four. All purchased effects apply together.
 
-## Technique rework in 1.13.0
+## Technique rework in 1.14.0
 
 The original six Basics now have clearer rank progression and new cross-technique Principles:
 
@@ -113,7 +113,7 @@ Existing characters receive the eighth hidden Principle slot on migration. Previ
 
 The code treats a successful transfer, a paid burst, recovery during meditation and active movement with sustained techniques as practice. The choices change the base values above. These are first-pass balance settings. No additional library is required.
 
-## Local testing in 1.13.0
+## Local testing in 1.14.0
 
 The single-player host can use these commands with or without cheats, including after opening to LAN. A guest, even an operator, has no access. Dedicated servers have no eligible player. Commands affect only the host and save immediately to the normal progression data. Use a test world.
 
@@ -128,12 +128,12 @@ Neither XP nor level grants technique practice, changes discovered paths or rese
 
 ## Biology compatibility
 
-Use Core 1.5.0 and Fundamental 1.13.0 on both sides. Protocol 9 adds a faint-trace flag to each visible trace. Threat colors in focus view remain separate. Moving with Flow, Sensing or Concealment active trains developed aptitude even after level 300. Rerolls keep training and personal color.
+Use Core 1.5.0 and Fundamental 1.14.0 on both sides. Protocol 9 adds a faint-trace flag to each visible trace. Threat colors in focus view remain separate. Moving with Flow, Sensing or Concealment active trains developed aptitude even after level 300. Rerolls keep training and personal color.
 
 ## Addon compatibility
 Register a provider once via AuraTypes.registerAbilities. Remove it with AuraTypes.unregisterAbilities. A callback that throws a runtime or linkage error is logged and removed for the session. Other providers continue to supply ability names. The two meditation rendering hooks are optional if another renderer changes the target methods.
 
-## Sensing in 1.13.0
+## Sensing in 1.14.0
 
 Glow intensity reflects absolute strength. Focus colors and warnings compare strength with the observer. Mob strength is maximum health divided by 20, with a minimum of 4 for charged creepers. Player strength is 1 + 0.05 × level + 0.001 × level², increased by half during Flow. These are sensing scores only. Damage, health and concealment are unchanged.
 
@@ -145,7 +145,7 @@ Look toward an unobstructed living target within 16 blocks for half a second. Th
 
 Migration prioritizes existing purchased and revealed paths. An old four-slot tree can change size once. Previously earned stages remain available. The global path limit has been retired.
 
-## Concealment in 1.13.0
+## Concealment in 1.14.0
 
 Press J after buying Concealment I at Mastery 10 or above. By default, activating Concealment suppresses Flow. At Concealment rank III, discover and purchase the hidden Veiled Flow Principle to maintain both simultaneously. Activating either technique then preserves the other. The combination consumes energy for both techniques, with Control and efficiency Principles reducing (but never eliminating) the drain. Sensing can remain active. The five segments show current protection. Concealment affects aura detection only: the character remains visible and vanilla mobs can still target them.
 
@@ -157,17 +157,23 @@ Press J after buying Concealment I at Mastery 10 or above. By default, activatin
 
 For a LAN check, compare Sense II against Concealment I at 7 and 9 blocks. Expect a faint trace at 7 only. Crouching should hide it at both distances. Test damage, expiration, rapid toggling and exhaustion.
 
-## Host testing in Fundamental 1.13.0 and Powers 1.9.0
+## Host testing in Fundamental 1.14.0 and Powers 1.10.0
 
-Only the local integrated-server host may type `/aura developer on` or `/aura developer off`. Both forms intentionally stay out of suggestions, including for the host. The client may color the text red. Enter still sends it. This is a host permission, independent of username. LAN guests, console and dedicated servers are excluded.
+In your own single-player world, type `/aura develop bind` once. The first local host to bind stores their current Java profile UUID in config/aura-creator.uuid under the game directory. A different UUID cannot overwrite the file through this command. Protect the installation and its files. A fresh installation is unbound. This does not grant access on other computers or dedicated servers.
+
+Type `/aura develop` to toggle, or use `/aura develop on` and `/aura develop off`. The old developer spelling also works. These commands stay out of autocomplete. The client may color them red. Send them directly in player chat. Console and command blocks do not qualify as the local host.
+
+Mode starts with Flow active, continuous aura refill, preview ranks and all combat passives. Special + Special is a runtime identity available only in this mode. The saved character stays unchanged. Creator HP is an extra 1,000,000-point reserve against damage reaching the Forge LivingDamageEvent. It does not rewrite Minecraft health or prevent forced death. Use `/aura power restorehp` to refill the reserve or `/aura power all` to restore the full power set after testing individual types.
+
+Use `/aura power freeze` to pause nearby hostile mobs for five seconds or `/aura power gravity` to attempt three seconds of levitation. Both target hostile mobs within 16 blocks. Levitation can cause fall damage. `/aura power blink` searches along your aim up to 12 blocks for a clear, supported destination. It checks collisions and liquids but cannot rule out harmful floors.
 
 Test with a second LAN client. Check that neither client sees developer in autocomplete. Toggle on at level 1 and check that only the host sees power under aura. Verify direct entries from the guest have no effect. Enable Flow with G. Try `/aura power add fire` (Emberform increases damage against burning targets) and `/aura power add gravity` (pull on hit). Check `/aura power remove gravity`, `/aura power type creator`, and `/aura power unlimited` (toggle continuous refill). Damage scales outgoing Flow combat, range scales Gravity, Burst and Transfer, and cooldown scales new Burst and Air Step cooldowns. Each multiplier defaults to 1. Type selection previews both associated passives and clears exclusions. Added passives remain until removed.
 
 Disable mode and verify power disappears, test ranks close and the original classification and paths remain. Death, spectator mode and disconnect end the session. Normal experience, item changes, combat results and spending persist. Hidden suggestions do not prevent local command history or server logging.
 
-## Aura Powers 1.9.0 combat
+## Aura Powers 1.10.0 combat
 
-Requires Fundamental 1.13.0 and Core 1.5.0. Equip matching versions on both sides. Activate Flow after awakening at 11, or use developer mode and activate Flow. The three keyboard bindings in Controls → Aura Powers each have an alternate while Control is held. Rebind conflicting keys in other mods. Vanilla sprint can still activate while Control is held.
+Requires Fundamental 1.14.0 and Core 1.5.0. Equip matching versions on both sides. Activate Flow after awakening at 11, or use developer mode and activate Flow. The three keyboard bindings in Controls → Aura Powers each have an alternate while Control is held. Rebind conflicting keys in other mods. Vanilla sprint can still activate while Control is held.
 
 | Key | Move | Aura | Cooldown |
 | --- | --- | ---: | ---: |

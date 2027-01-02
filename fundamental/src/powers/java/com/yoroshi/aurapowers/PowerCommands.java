@@ -34,8 +34,14 @@ public final class PowerCommands {
         var types=literal("type");
         for(var type:AuraTypes.Type.values())
             types.then(literal(type.name().toLowerCase(Locale.ROOT)).executes(c ->
-                edit(c.getSource(),s -> { s.type=type; s.removed.clear(); })));
+                edit(c.getSource(),s -> { s.all=false; s.type=type; s.removed.clear(); })));
         power.then(types);
+        power.then(literal("all").executes(c -> edit(c.getSource(),s -> {
+            s.all=true; s.type=null; s.removed.clear();
+        })));
+        power.then(literal("restorehp").executes(c -> edit(c.getSource(),s -> s.reserve=1_000_000)));
+        for(String verb:new String[]{"freeze","gravity","blink"})
+            power.then(literal(verb).executes(c -> Reality.cast(c.getSource(),verb)));
         power.then(literal("unlimited").executes(c -> edit(c.getSource(),s -> s.unlimited=!s.unlimited)));
         for(String key:new String[]{"damage","range","cooldown"}) {
             power.then(literal(key).then(argument("multiplier",FloatArgumentType.floatArg(
@@ -58,7 +64,7 @@ public final class PowerCommands {
         var p=(ServerPlayer)source.getEntity();
         var s=Developer.get(p);
         change.accept(s);
-        p.sendSystemMessage(Component.literal("Flow • "+(s.type==null?"Natural":s.type)
+        p.sendSystemMessage(Component.literal("Flow • "+(s.all?"Special + Special":s.type==null?"Natural":s.type)
             +" +"+s.added+" −"+s.removed+" • Unlimited "+s.unlimited
             +" • Damage "+s.damage+" Range "+s.range+" Cooldown "+s.cooldown));
         return 1;
