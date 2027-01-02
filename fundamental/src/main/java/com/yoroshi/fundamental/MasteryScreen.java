@@ -182,6 +182,17 @@ final class MasteryScreen extends Screen {
             boolean locked=(tech==2 || tech==3) && !state.getBoolean("Testing") && Display.view.level()<10;
             int air=state.getInt("AirChoice");
             text(g,102,53,tech>=6 && air!=0 && air!=tech?(air==-1?"Choose one":"Locked"):locked?"Level 10":rank==0?"Ranks":TECH[tech]+" "+"I".repeat(rank),MINT);
+            if(tech>=6 && air==tech) {
+                int amount=state.getInt("SkyProgress"+tech);
+                int tier=AirMastery.tier(amount,tech);
+                text(g,101,162,tier==0?"???":AirMastery.name(tech)+" "+"I".repeat(tier),tier==3?GOLD:MINT);
+                if(amount>=0) {
+                    int goal=AirMastery.goal(tech);
+                    g.fill(x+102,y+174,x+194,y+177,0xFF354259);
+                    g.fill(x+102,y+174,x+102+92*amount/goal,y+177,MINT);
+                    text(g,102,181,amount+" / "+goal,TEXT);
+                }
+            }
             int line=0xFF567B89;
             g.fill(x+194,y+121,x+200,y+122,line);
             g.fill(x+199,y+branchY(0,n)+8,x+200,y+branchY(n-1,n)+9,line);

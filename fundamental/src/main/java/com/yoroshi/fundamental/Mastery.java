@@ -193,6 +193,8 @@ final class Mastery {
     static CompoundTag visible(CompoundTag t) {
         var out=new CompoundTag();
         out.putInt("AirChoice",airChoice(t));
+        for(int tech=6;tech<=7;tech++)
+            out.putInt("SkyProgress"+tech,AirMastery.progress(t,tech));
         out.putInt("Points",points(t));
         out.putInt("Reserve",reserve(t));
         out.putString("BaseCaps","Outside Flow   Damage +"+read(DAMAGE_CAP)+"%   Speed +"+read(SPEED_CAP)+"%");

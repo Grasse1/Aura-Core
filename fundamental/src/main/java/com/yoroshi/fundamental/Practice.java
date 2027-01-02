@@ -20,7 +20,12 @@ import static com.yoroshi.fundamental.Mastery.*;
 @Mod.EventBusSubscriber(modid=ID)
 public final class Practice {
     static final int FLOW=1, SENSE=2, VEIL=4, REST=8, AIR=16;
-    private int testAir, stepCooldown, stepRecovery;
+    private int testAir, stepCooldown, stepRecovery, previewRemainder;
+    private void advanceAir(ServerPlayer p,CompoundTag tag,int tech) {
+        if(testing) return;
+        int tier=AirMastery.train(tag,tech);
+        if(tier>0) say(p,AirMastery.name(tech)+" "+"I".repeat(tier));
+    }
 
     boolean selectTestAir(int technique) {
         if(!testing || (technique!=6 && technique!=7)) return false;
@@ -74,6 +79,8 @@ public final class Practice {
         if(!testing) return saved;
         var copy=saved.copy();
         int choice=airChoice(saved);
+        copy.putInt("StepRemainder",previewRemainder);
+        for(int i=6;i<=7;i++) copy.putInt("SkyPractice"+i,AirMastery.goal(i));
         copy.putInt("AirChoice",testAir!=0?testAir:choice>0?choice:6);
         for(int i=0;i<TECH.length;i++) {
             int n=PATHS[i].length;
@@ -208,17 +215,21 @@ public final class Practice {
             }
             case STEP -> {
                 if(p.onGround() || p.getAbilities().mayfly) return;
-                int cost=Aerial.stepCost(tag,p.getHealth()<p.getMaxHealth()/2);
+                int bill=AirMastery.stepBill(tag,Aerial.stepCost(tag,p.getHealth()<p.getMaxHealth()/2));
+                int cost=bill/20;
                 if(!Aerial.allowed(p) || stepCooldown>0 || e.getEnergy()<cost) {
                     say(p,stepCooldown>0?"Air Step recovering":"Air Step needs clear movement and "+cost+" aura");
                     return;
                 }
                 e.extract(cost,false);
+                if(testing) previewRemainder=bill%20;
+                else saved.putInt("StepRemainder",bill%20);
                 flags&=~REST;
                 stepRecovery=20;
                 stepCooldown=delay(Aerial.cooldown(tag));
                 Aerial.move(p,Aerial.step(tag,flags,p.getLookAngle()),has(tag,7,5));
                 practice(p,tag,7,habit(p,e));
+                advanceAir(p,tag,7);
             }
             case FLOW -> {
                 flags=toggleFlow(flags,has(tag,3,8));
@@ -404,9 +415,9 @@ public final class Practice {
             if((flags&AIR)!=0) {
                 int flight=Aerial.flightCost(moving,p.isSprinting());
                 cost+=flight;
-                savings+=flight*Aerial.flightDiscount(tag,
+                savings+=flight*AirMastery.discount(tag,Aerial.flightDiscount(tag,
                     AuraProfile.scan(d).map(AuraProfile::efficiency).orElse(0.0),
-                    energy.getEnergy()*2L<energy.getCapacity());
+                    energy.getEnergy()*2L<energy.getCapacity()));
             }
             if (cost>0) {
                 savings+=savingsFor(tag,flags,p.isSprinting(),
@@ -434,7 +445,10 @@ public final class Practice {
                 practice(p,tag,3,8);
             if (moving && flags!=0 && flags!=REST) {
                 int habit=habit(p,energy);
-                if((flags&AIR)!=0) practice(p,tag,6,habit);
+                if((flags&AIR)!=0) {
+                    practice(p,tag,6,habit);
+                    advanceAir(p,tag,6);
+                }
                 if((flags&FLOW)!=0) practice(p,tag,0,habit);
                 if((flags&SENSE)!=0) practice(p,tag,2,habit);
                 if((flags&VEIL)!=0 && saved.getInt("Exposure")==0) practice(p,tag,3,habit);
