@@ -17,6 +17,17 @@ abstract class MeditationModel {
             at=@At("TAIL"),remap=false)
     private void fundamental$rest(LivingEntity player,float stride,float speed,float age,
                                   float yaw,float pitch,CallbackInfo ci) {
+        float guard=(float)Display.guardPose.applyAsDouble(player);
+        if(guard>0) {
+            PlayerModel<?> model=(PlayerModel<?>)(Object)this;
+            model.leftArm.xRot+=(-1.62f-model.leftArm.xRot)*guard;
+            model.rightArm.xRot+=(-1.62f-model.rightArm.xRot)*guard;
+            model.leftArm.yRot=.62f*guard;
+            model.rightArm.yRot=-.62f*guard;
+            model.leftSleeve.copyFrom(model.leftArm);
+            model.rightSleeve.copyFrom(model.rightArm);
+            return;
+        }
         float t=Display.meditation(player);
         if(t==0 || age==0) return;
         PlayerModel<?> m=(PlayerModel<?>)(Object)this;

@@ -17,6 +17,8 @@ import static com.yoroshi.fundamental.Fundamental.*;
 
 @Mod.EventBusSubscriber(modid=ID,value=Dist.CLIENT)
 public final class Display {
+    public static Runnable movesets;
+    public static java.util.function.ToDoubleFunction<net.minecraft.world.entity.LivingEntity> guardPose=entity -> 0;
     private static final Minecraft MC=Minecraft.getInstance();
     private static final List<KeyMapping> keys=new ArrayList<>();
     static View view;

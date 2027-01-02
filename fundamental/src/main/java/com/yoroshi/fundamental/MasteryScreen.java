@@ -62,6 +62,7 @@ final class MasteryScreen extends Screen {
             });
         }
         if(tab==3) {
+            if(!abilities && Display.movesets!=null) button(92,139,126,"Movesets",true,Display.movesets);
             button(92,164,126,abilities?"Back":"Abilities",state.contains("Primary"),()->{
                 abilities=!abilities;page=0;init();
             });

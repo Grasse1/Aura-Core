@@ -3,7 +3,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '[6.0,6.2)'
 }
 group = 'com.yoroshi.aurafundamental'
-version = '1.11.0'
+version = '1.11.1'
 base { archivesName = 'aurafundamental' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 sourceSets {
@@ -62,7 +62,7 @@ sourceSets {
 tasks.register('powersJar', Jar) {
     from sourceSets.powers.output
     archiveBaseName = 'aurapowers'
-    archiveVersion = '1.8.0'
+    archiveVersion = '1.9.0'
 }
 reobf { powersJar {} }
 tasks.named('powersJar').configure { finalizedBy 'reobfPowersJar' }
